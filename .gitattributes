@@ -1,0 +1,7 @@
+* text=auto
+*.cfg text
+*.xml text
+*.md text
+*.py text eol=lf
+*.png binary
+*.jpg binary

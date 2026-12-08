@@ -1,0 +1,10 @@
+# MSFS Dev Mode build output
+_PackageInt/
+Packages/
+PackagesMetadata/
+*.log
+# OS / editor
+Thumbs.db
+desktop.ini
+.DS_Store
+__pycache__/
