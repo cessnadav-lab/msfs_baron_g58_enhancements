@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Package definition for the Baron G58 Enhanced modular variant.
+  The ModularSimObject AssetDir/OutputDir folder name MUST match the stock 2024 Baron's
+  folder in the VFS (SimObjects\Airplanes\<name>). "asobo_baron_g58" is UNVERIFIED:
+  confirm it with Dev Mode > Tools > Virtual File System, then run tools/validate.py.
+-->
+<AssetPackage Version="0.2.0">
+	<ItemSettings>
+		<ContentType>AIRCRAFT</ContentType>
+		<Title>Baron G58 Enhanced</Title>
+		<Manufacturer>Beechcraft</Manufacturer>
+		<Creator>cessnadav-lab</Creator>
+	</ItemSettings>
+	<Flags>
+		<VisibleInStore>false</VisibleInStore>
+		<CanBeReferenced>false</CanBeReferenced>
+	</Flags>
+	<AssetGroups>
+		<AssetGroup Name="ContentInfo">
+			<Type Version="0">ContentInfo</Type>
+			<Flags>
+				<FSXCompatibility>false</FSXCompatibility>
+			</Flags>
+			<AssetDir>PackageDefinitions\cessnadav-aircraft-baron-g58-enhanced\ContentInfo</AssetDir>
+			<OutputDir>ContentInfo\cessnadav-aircraft-baron-g58-enhanced</OutputDir>
+		</AssetGroup>
+		<AssetGroup Name="baron-g58-enhanced">
+			<Type Version="0">ModularSimObject</Type>
+			<Flags>
+				<FSXCompatibility>false</FSXCompatibility>
+			</Flags>
+			<AssetDir>PackageSources\SimObjects\Airplanes\asobo_baron_g58\</AssetDir>
+			<OutputDir>SimObjects\Airplanes\asobo_baron_g58\</OutputDir>
+		</AssetGroup>
+	</AssetGroups>
+</AssetPackage>
