@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MSFS 2024 Dev Mode project file. Open with Dev Mode > File > Open project... -->
+<Project Version="2" Name="msfs-baron-g58-enhancements" FolderName="Packages" MetadataFolderName="PackagesMetadata">
+	<OutputDirectory>.</OutputDirectory>
+	<TemporaryOutputDirectory>_PackageInt</TemporaryOutputDirectory>
+	<Packages>
+		<Package>PackageDefinitions\cessnadav-aircraft-baron-g58-enhanced.xml</Package>
+	</Packages>
+	<PublishingGroups/>
+</Project>
