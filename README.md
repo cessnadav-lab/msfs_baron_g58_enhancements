@@ -24,9 +24,13 @@ PackageSources/SimObjects/Airplanes/asobo_baron_g58/      <- must match the stoc
     config/attached_objects.cfg verbatim copy of the stock preset's (TODO)
     thumbnail/                  placeholder art
 reference/stock-2024/           unmodified stock cfg files (reference only, not packaged)
-docs/tuning-log.md              every change: parameter, old -> new, reason, in-sim result
+docs/tuning-log.md              flight model changes: parameter, old -> new, reason, in-sim result
+docs/systems-tuning-log.md      systems changes + test profiles (run-up, takeoff FF, LOP, feather, electrical)
 docs/msfs2024-modding-notes.md  mechanism, build loop, gotchas, open questions
+docs/systems-notes.md           which cfg section holds which system, ownership, systems open questions
+docs/reference/g58-reference-data.md   POH / Continental targets, each with a source
 tools/validate.py               lint: merge headers, folder names, thumbnails, typo check vs stock
+tools/effective.py              list preset overrides next to the stock value they replace
 ```
 
 ## First-time setup
@@ -55,8 +59,8 @@ After a build, copy `Packages/cessnadav-aircraft-baron-g58-enhanced/` into your 
 
 | Area | Files |
 |---|---|
-| Flight model | `config/flight_model.cfg` (including contact points) |
-| Systems | `config/engines.cfg`, `config/systems.cfg`, electrical, etc. |
+| Flight model | `config/flight_model.cfg` (including contact points, `[FLAPS.N]`), **except** `[FUEL]` / `[FUEL_SYSTEM]` |
+| Systems | `config/engines.cfg`, `config/systems.cfg` (electrical, hydraulics), and the `[FUEL]` / `[FUEL_SYSTEM]` sections of `flight_model.cfg`, kept in a fenced block at the bottom of that file (proposal, see `docs/systems-notes.md`) |
 | Shared | package definition, `aircraft.cfg`, README: rebase before editing |
 
 MSFS 2024 is the primary target. MSFS 2020 compatibility isn't a goal for this package format (2020 has no modular presets).

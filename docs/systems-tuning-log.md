@@ -1,0 +1,27 @@
+# Systems tuning log
+
+Engines, props, fuel, electrical and the systems-owned sections of `flight_model.cfg`. Flight-model changes go in [`tuning-log.md`](tuning-log.md).
+
+One row per change, newest at the bottom. "Old" is the inherited stock value unless an earlier row changed it (`python tools/effective.py <file>` lists it). "Target" is the POH/Continental value from [`reference/g58-reference-data.md`](reference/g58-reference-data.md), with its row ID.
+
+| # | Date | File / section | Parameter | Old → New | Target (ref ID) | Reason (expected effect) | In-sim result | Keep? |
+|---|---|---|---|---|---|---|---|---|
+| S0 | | engines.cfg / — | (canary) | — | — | Prove the engines.cfg preset layer merges | | remove after |
+
+## Test profiles
+
+Keep conditions identical between runs so results compare. Record OAT, field elevation, weight and fuel load each time. Use the stock Baron first to get the "before" numbers.
+
+**Before any run:** walkaround items removed (engine plugs and covers). Engines that die on mag BOTH are the walkaround, not config.
+
+| ID | Profile | Conditions | Record |
+|---|---|---|---|
+| T1 | Static run-up | Ground, ISA sea level, 1700 RPM, mags, prop cycle, feather check | RPM drop per mag, prop cycle response, oil P/T, ALT LOAD each side |
+| T2 | Takeoff power | Full throttle, 2700 RPM, full rich, brakes held then roll | MAP, RPM, fuel flow per engine, EGT, CHT, time to stabilize |
+| T3 | Climb | Cruise climb power per POH, 2500/25" (or POH climb setting), mixture per POH | Fuel flow, CHT trend over 5 min, oil temp |
+| T4 | Cruise, rich of peak | 8,000 ft, 2500 RPM / 25" or full throttle, leaned to POH ROP target | TAS, fuel flow, EGT, CHT, % power if shown |
+| T5 | Lean of peak | Same as T4, lean slowly through peak | Peak EGT fuel flow, FF and TAS at ~50°F LOP, roughness onset |
+| T6 | Engine failure / feather | 5,000 ft, cut mixture on one engine, feather | Time to feather, windmill vs feathered RPM, yaw/drag change (hand to flight-model chat) |
+| T7 | Fuel system | Crossfeed one engine from the opposite tank; run a tank to unusable | Crossfeed works per POH, engine stops at the POH unusable quantity |
+| T8 | Electrical | One alternator off, full load; then battery only | Bus voltages, ALT LOAD split, what sheds, battery endurance |
+| T9 | Gear / flaps timing | Gear up/down, flaps APPR and DN, stopwatch | Cycle times vs POH; VLO/VFE warnings (values go to flight-model chat) |

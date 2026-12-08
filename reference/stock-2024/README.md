@@ -19,6 +19,8 @@ reference/stock-2024/
   common/config/engines.cfg
   common/config/systems.cfg
   common/config/aircraft.cfg
+  common/config/cockpit.cfg        (gauge limits the sim uses; systems reference)
+  any other *.cfg in common/config (whole folder is fine)
   presets/<company>/<stock preset>/config/*.cfg   (all of them, including attached_objects.cfg)
 ```
 
