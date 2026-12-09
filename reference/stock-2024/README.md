@@ -1,29 +1,17 @@
-# Stock MSFS 2024 Baron G58 baseline
+# Stock MSFS 2024 Baron G58: what we can and can't see
 
-These are unmodified copies of the stock config files, checked in as their own commit. They are **reference only** and are not packaged. They are here so that:
+The stock Baron's cfg files are **encrypted**. In the VFS projector the file names show up, but every file that matters (`flight_model.cfg`, `engines.cfg`, `systems.cfg`, `aircraft.cfg`, and `attached_objects.cfg` in the presets) opens as 0 bytes or "access denied". There is no stock baseline to commit or diff against.
 
-- every value in the preset layer can be compared with what it overrides, and
-- `tools/validate.py` can flag preset keys that don't exist in stock (usually a typo, and the sim silently ignores a misspelled key).
+What this folder holds instead:
 
-## How to dump them
+- **`vfs-tree.txt`**: the stock file *names*, folder by folder. `tools/validate.py` uses it to make sure the package only **adds** files and never shadows (replaces) an encrypted stock file. Add a folder's listing here before patching into it (for example `attachments/asobo/function_interior_baron/config/`).
 
-1. In MSFS 2024, turn on Developer Mode, then go to **Tools > Virtual File System**.
-2. In the **VFS Projector** section, run the PowerShell command it shows, then start the projector and open it in File Explorer.
-3. Load the stock Baron once first, so its streamed files are mounted.
-4. Find `SimObjects\Airplanes\<baron folder>\`. **Write down the exact folder name.** The package definition and the `PackageSources` path assume `asobo_baron_g58`; rename both if the real name differs.
-5. Copy these files into this folder, keeping the structure:
+Where the "old value" comes from now:
 
-```
-reference/stock-2024/
-  common/config/flight_model.cfg
-  common/config/engines.cfg
-  common/config/systems.cfg
-  common/config/aircraft.cfg
-  common/config/cockpit.cfg        (gauge limits the sim uses; systems reference)
-  any other *.cfg in common/config (whole folder is fine)
-  presets/<company>/<stock preset>/config/*.cfg   (all of them, including attached_objects.cfg)
-```
+- **Behaviour**, measured in flight with the unpatched aircraft (see the test protocol in `docs/tuning-log.md`).
+- **Targets** from POH/AFM data (`docs/reference/g58-reference-data.md`) and from reference aircraft flown through the same tests.
 
-6. Fill in `SOURCE.md` (sim version, date, VFS folder name) and commit the dump on its own, with no other changes: `baseline: stock MSFS 2024 Baron G58 cfg (sim x.y.z)`.
+Layout notes, inferred from Asobo's unencrypted DA62 SDK sample (not verified for the Baron):
 
-After a sim update, dump the files again into the same paths and commit. The diff shows what Asobo changed underneath us.
+- DA62: `common/flight_model.cfg` holds only the datum. The preset holds payload stations and fuselage drag bodies. The real flight model is in the `Function_Exterior` attachment, and the fuel system is in `Function_Interior`.
+- Baron: `function_exterior_baron/config` has **no** `flight_model.cfg`, so the Baron's flight model must be in the encrypted `common` and/or preset files.

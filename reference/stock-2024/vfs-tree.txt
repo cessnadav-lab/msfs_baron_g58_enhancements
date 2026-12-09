@@ -1,0 +1,49 @@
+# Stock MSFS 2024 Baron G58: VFS file names under SimObjects\Airplanes\asobo_baron_g58\
+# Names only. The cfg contents are encrypted and cannot be read.
+# Source: David's VFS projector screenshots, 2026-12-08.
+#
+# A line ending in "/" is a folder whose FULL contents are listed below it.
+# tools/validate.py only lets the package add files into folders listed here,
+# and refuses any file that is already in the list (it would shadow, i.e.
+# replace, the encrypted stock file).
+# Add a folder's listing here before patching into it.
+
+common/config/
+common/config/ai.cfg
+common/config/aircraft.cfg
+common/config/cameras.cfg
+common/config/cockpit.cfg
+common/config/engines.cfg
+common/config/flight_model.cfg
+common/config/flight_performance.cfg
+common/config/gameplay.cfg
+common/config/systems.cfg
+
+presets/asobo/baron_g58/config/
+presets/asobo/baron_g58/config/ai.cfg
+presets/asobo/baron_g58/config/attached_objects.cfg
+presets/asobo/baron_g58/config/cameras.cfg
+presets/asobo/baron_g58/config/cockpit.cfg
+presets/asobo/baron_g58/config/engines.cfg
+presets/asobo/baron_g58/config/flight_model.cfg
+presets/asobo/baron_g58/config/gameplay.cfg
+presets/asobo/baron_g58/config/reference_points.cfg
+presets/asobo/baron_g58/config/systems.cfg
+
+presets/asobo/baron_g58_private_charter/config/
+presets/asobo/baron_g58_private_charter/config/ai.cfg
+presets/asobo/baron_g58_private_charter/config/aircraft.cfg
+presets/asobo/baron_g58_private_charter/config/attached_objects.cfg
+presets/asobo/baron_g58_private_charter/config/cameras.cfg
+presets/asobo/baron_g58_private_charter/config/cockpit.cfg
+presets/asobo/baron_g58_private_charter/config/engines.cfg
+presets/asobo/baron_g58_private_charter/config/flight_model.cfg
+presets/asobo/baron_g58_private_charter/config/gameplay.cfg
+presets/asobo/baron_g58_private_charter/config/reference_points.cfg
+presets/asobo/baron_g58_private_charter/config/systems.cfg
+
+# attachments/asobo/: function_exterior_baron, function_interior_baron,
+# part_exterior_airframe, part_exterior_extras, part_exterior_wing_l,
+# part_exterior_wing_r, part_interior_cockpit (only the first is catalogued)
+attachments/asobo/function_exterior_baron/config/
+attachments/asobo/function_exterior_baron/config/attached_objects.cfg

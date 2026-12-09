@@ -1,18 +1,19 @@
 #!/usr/bin/env python3
-"""Light checks for the Baron G58 Enhanced package. Run from the repo root:
+"""Light checks for the Baron G58 patch package. Run from the repo root:
 
     python tools/validate.py
 
 Errors (exit 1):
-  - a preset cfg that doesn't parse, or that repeats a section or key
-  - a preset cfg (other than attached_objects.cfg) missing [MODULAR_MERGE] auto = true
-  - reference_datum_position set in the preset flight_model.cfg (the SDK forbids it)
-  - the PackageDefinition's ModularSimObject folder doesn't match PackageSources/SimObjects/Airplanes/<name>
-  - missing preset thumbnails, or thumbnails at the wrong size (if Pillow is installed)
+  - the PackageDefinition's ModularSimObject folder doesn't match PackageSources
+  - a packaged file that would SHADOW an encrypted stock file (it's listed in
+    reference/stock-2024/vfs-tree.txt): the patch would replace content nobody can see
+  - a packaged file in a folder whose stock contents aren't catalogued in vfs-tree.txt
+    (we can't prove it doesn't shadow something)
+  - anything under common/ (the base aircraft; never patch it)
+  - a cfg that doesn't parse, or repeats a section or a key
+  - reference_datum_position in a patch flight_model.cfg (it belongs to common)
 Warnings:
-  - a preset section or key that isn't in the stock baseline (usually a typo,
-    which the sim silently ignores). Skipped until reference/stock-2024 is filled in.
-  - TODO markers left in the preset files.
+  - CANARY or TODO markers still present
 """
 import configparser
 import re
@@ -22,16 +23,23 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 AIRPLANES = ROOT / "PackageSources" / "SimObjects" / "Airplanes"
 PKGDEF = ROOT / "PackageDefinitions" / "cessnadav-aircraft-baron-g58-enhanced.xml"
-STOCK = ROOT / "reference" / "stock-2024"
-THUMBS = {  # file: (width, height) per SDK modular project structure
-    "thumbnail.png": (720, 344),
-    "thumbnail_button.png": (830, 260),
-    "thumbnail_side.png": (930, 340),
-}
-NO_MERGE_REQUIRED = {"attached_objects.cfg"}
-IGNORED_SECTIONS = {"version", "modular_merge"}
+TREE = ROOT / "reference" / "stock-2024" / "vfs-tree.txt"
 
 errors, warnings = [], []
+
+
+def rel(p):
+    return p.relative_to(ROOT).as_posix()
+
+
+def load_tree():
+    dirs, files = set(), set()
+    for line in TREE.read_text(encoding="utf-8").splitlines():
+        line = line.split("#", 1)[0].strip().lower()
+        if not line:
+            continue
+        (dirs if line.endswith("/") else files).add(line.rstrip("/"))
+    return dirs, files
 
 
 def parse(path):
@@ -44,87 +52,48 @@ def parse(path):
     return cp
 
 
-def rel(p):
-    return p.relative_to(ROOT).as_posix()
-
-
 def main():
-    # 1. Package definition folder vs PackageSources folder
-    if not PKGDEF.exists():
-        errors.append(f"missing {rel(PKGDEF)}")
-        return
     xml = PKGDEF.read_text(encoding="utf-8")
     m = re.search(r"<Type[^>]*>ModularSimObject</Type>.*?<AssetDir>PackageSources\\SimObjects\\Airplanes\\([^\\<]+)\\?</AssetDir>"
                   r".*?<OutputDir>SimObjects\\Airplanes\\([^\\<]+)\\?</OutputDir>", xml, re.S)
     if not m:
         errors.append("PackageDefinition: couldn't find the ModularSimObject AssetDir/OutputDir")
         return
-    asset, output = m.group(1), m.group(2)
-    on_disk = [d.name for d in AIRPLANES.iterdir() if d.is_dir()] if AIRPLANES.exists() else []
+    asset, output = m.groups()
     if asset.lower() != output.lower():
-        errors.append(f"PackageDefinition AssetDir folder '{asset}' != OutputDir folder '{output}'")
-    if asset not in on_disk:
-        errors.append(f"PackageDefinition points at '{asset}' but PackageSources has {on_disk}")
+        errors.append(f"PackageDefinition AssetDir '{asset}' != OutputDir '{output}'")
+    if "SIMOBJECTS_PATCH" not in xml:
+        errors.append("PackageDefinition: PackageOrderHint must be SIMOBJECTS_PATCH (mount after stock)")
     base = AIRPLANES / asset
+    if not base.is_dir():
+        errors.append(f"PackageDefinition points at '{asset}' but {rel(base)} doesn't exist")
+        return
 
-    # 2. Presets
-    presets = [p for p in base.glob("presets/*/*") if p.is_dir()]
-    if not presets:
-        errors.append(f"no presets under {rel(base)}/presets/<company>/<preset>")
-    for preset in presets:
-        for name, size in THUMBS.items():
-            t = preset / "thumbnail" / name
-            if not t.exists():
-                errors.append(f"missing {rel(t)}")
-                continue
-            try:
-                from PIL import Image
-                with Image.open(t) as im:
-                    if im.size != size:
-                        errors.append(f"{rel(t)} is {im.size}, expected {size}")
-            except ImportError:
-                pass
+    dirs, stock_files = load_tree()
+    for f in sorted(p for p in base.rglob("*") if p.is_file()):
+        r = f.relative_to(base).as_posix().lower()
+        if r.startswith("common/"):
+            errors.append(f"{rel(f)}: never patch common/ (the base aircraft)")
+        elif r in stock_files:
+            errors.append(f"{rel(f)}: SHADOWS an encrypted stock file; it would replace content we can't see")
+        elif f.parent.relative_to(base).as_posix().lower() not in dirs:
+            errors.append(f"{rel(f)}: folder isn't catalogued in {rel(TREE)}; list its stock files first")
 
-        for cfg in sorted((preset / "config").glob("*.cfg")):
-            text = cfg.read_text(encoding="utf-8-sig", errors="replace")
-            if "TODO" in text:
-                warnings.append(f"{rel(cfg)}: still has TODO markers")
-            try:
-                cp = parse(cfg)
-            except configparser.Error as e:
-                errors.append(f"{rel(cfg)}: {str(e).splitlines()[0]}")
-                continue
-            secs = {s.lower(): s for s in cp.sections()}
-            if cfg.name not in NO_MERGE_REQUIRED:
-                if "modular_merge" not in secs or cp[secs["modular_merge"]].get("auto", "").strip().lower() not in ("true", "1"):
-                    errors.append(f"{rel(cfg)}: missing [MODULAR_MERGE] auto = true")
-            if cfg.name == "flight_model.cfg":
-                for s in cp.sections():
-                    if "reference_datum_position" in cp[s]:
-                        errors.append(f"{rel(cfg)}: reference_datum_position must stay in common (SDK rule)")
-
-            # 3. Typo check against the stock baseline
-            stock_cfg = STOCK / "common" / "config" / cfg.name
-            if not stock_cfg.exists() or cfg.name == "aircraft.cfg":
-                continue
-            try:
-                stock = parse(stock_cfg)
-            except configparser.Error as e:
-                warnings.append(f"{rel(stock_cfg)}: unparseable baseline ({str(e).splitlines()[0]}); typo check skipped")
-                continue
-            stock_secs = {s.lower(): s for s in stock.sections()}
+        if f.suffix.lower() != ".cfg":
+            continue
+        text = f.read_text(encoding="utf-8-sig", errors="replace")
+        for marker in ("CANARY", "TODO"):
+            if marker in text:
+                warnings.append(f"{rel(f)}: still has {marker} markers")
+        try:
+            cp = parse(f)
+        except configparser.Error as e:
+            errors.append(f"{rel(f)}: {str(e).splitlines()[0]}")
+            continue
+        if f.name.lower() == "flight_model.cfg":
             for s in cp.sections():
-                if s.lower() in IGNORED_SECTIONS:
-                    continue
-                if s.lower() not in stock_secs:
-                    warnings.append(f"{rel(cfg)}: section [{s}] isn't in stock {cfg.name}")
-                    continue
-                for k in cp[s]:
-                    if k not in stock[stock_secs[s.lower()]]:
-                        warnings.append(f"{rel(cfg)}: [{s}] {k} isn't in stock (typo, or a key stock leaves at default?)")
-
-    if not (STOCK / "common" / "config" / "flight_model.cfg").exists():
-        warnings.append("reference/stock-2024 is empty: typo check skipped (see reference/stock-2024/README.md)")
+                if "reference_datum_position" in cp[s]:
+                    errors.append(f"{rel(f)}: reference_datum_position belongs to common; don't patch it")
 
 
 if __name__ == "__main__":
