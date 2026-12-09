@@ -2,7 +2,7 @@
 
 A reworked flight model and systems for the stock MSFS 2024 Beechcraft Baron G58. It patches the stock aircraft **in place**: both stock variants (standard and private charter) get the changes, and nothing else is added to the aircraft selector.
 
-Status: **scaffold.** No tuning yet. The first build is the canary test (`docs/tuning-log.md`, #0a/#0b).
+Status: **PARKED (2026-12-09).** The stock Baron's cfg files are encrypted, and no patch route has been proven yet (see "Where it stopped" in [`docs/msfs2024-modding-notes.md`](docs/msfs2024-modding-notes.md)). The process is being proven out on the unencrypted 2024 G36 Bonanza first, in a separate repo. Pick this up again with what that work teaches, or if the Baron's files become readable.
 
 ## How it hooks in
 

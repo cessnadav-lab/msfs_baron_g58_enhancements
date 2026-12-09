@@ -1,5 +1,22 @@
 # MSFS 2024: how this package changes the stock Baron
 
+## Where it stopped (2026-12-09, parked)
+
+What was tested in-sim with the attachment patch (`function_exterior_baron/config/`):
+
+| Test | Result |
+|---|---|
+| `flight_model.cfg` with `empty_weight = 6000` + `parasite_drag_scalar = 2` | **No effect.** Same cruise at full throttle / 2300 RPM, normal takeoff performance. The file *was* built (listed in `layout.json`, 3,252 bytes) and *was* in the sim's VFS (projector). |
+| Comments-only `systems.cfg` + `engines.cfg` | **Broke the airplane:** avionics master dead, fuel cutoffs starting OFF, main tanks 86 -> 36 gal. Deleting them fixed it. So the sim reads attachment cfgs; it does not merge an attachment `systems.cfg` key-by-key into stock. |
+
+Leading theory (unproven): an attachment cfg *replaces* the matching common file, and the Baron's real flight model is in the encrypted **preset** `flight_model.cfg`, which merges last and overrides everything below it.
+
+Untested next steps, in order:
+1. Dev Mode console while loading the Baron, looking for load-time cfg errors.
+2. A minimal attachment `flight_model.cfg` (just `[FLIGHT_TUNING] parasite_drag_scalar = 2`, like DA62_Mod), to rule out the old file being rejected as a whole.
+3. A preset-level test: `presets/asobo/baron_g58/config/flight_model.cfg` with `[MODULAR_MERGE] auto = true` + the drag line, using the private charter preset as stock control. If it replaces Asobo's file, the only route is a complete flight model written from POH data.
+4. The same package copied into Community without Dev Mode, to rule out a mount quirk.
+
 ## The constraint
 
 The stock 2024 Baron (`SimObjects\Airplanes\asobo_baron_g58`) is a modular aircraft with **encrypted** cfg files. In the VFS projector the names are visible (see `reference/stock-2024/vfs-tree.txt`), but the contents of `flight_model.cfg`, `engines.cfg`, `systems.cfg`, `aircraft.cfg` and the presets' `attached_objects.cfg` can't be read. Any community file at the same path **replaces** the stock file in the VFS, so a patch must never sit at the path of an encrypted file: it would discard content we can't see.
