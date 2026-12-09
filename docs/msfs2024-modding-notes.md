@@ -13,9 +13,9 @@ Modular aircraft merge their configuration in this order: **common, then attachm
 ```
 SimObjects\Airplanes\asobo_baron_g58\attachments\asobo\function_exterior_baron\config\
     flight_model.cfg   flight-model chat (fenced [FUEL]/[FUEL_SYSTEM] block: systems chat)
-    engines.cfg        systems chat
-    systems.cfg        systems chat
 ```
+
+> **Do not add `systems.cfg` or `engines.cfg` to this attachment, not even empty.** Tested 2026-12-09: a comments-only `systems.cfg` + `engines.cfg` here broke the stock Baron: avionics master switch dead, fuel cutoffs starting OFF, main tank capacity 86 -> 36 gal. Deleting both files restored it. Attachment-level `systems.cfg` does **not** merge key-by-key into the stock systems; it displaces them.
 
 Format, per Asobo's `DA62_Mod` sample: bare sections with only the changed keys, and **no** `[MODULAR_MERGE]` header.
 
@@ -66,7 +66,8 @@ For a no-Dev-Mode install, copy the built `Packages\cessnadav-aircraft-baron-g58
 - The stock Baron's numbers are often wrong. Use POH/AFM data as the source of truth.
 
 ## Open questions (resolve in-sim)
-- [ ] **Canary #0a/#0b:** does the attachment patch merge at all? (See `docs/tuning-log.md`.)
+- [ ] **Canary #0a/#0b (first run 2026-12-09: neither took).** Build output still to check: is `function_exterior_baron/config/flight_model.cfg` in `Packages/.../layout.json`? Present means the stock preset pins these keys; missing means a packaging problem.
+- [x] Empty `systems.cfg` / `engines.cfg` in the attachment: breaks stock systems (see the warning above).
 - [ ] Which keys does the stock **preset** `flight_model.cfg` set (and therefore pin)? Found one at a time: a change with no effect.
 - [ ] Is the stock Baron on the modern FM? That decides which pitch knobs are live.
 - [ ] How to change the nose gear steering angle (field 7 of an encrypted `point.N`) without restating an unknown line.

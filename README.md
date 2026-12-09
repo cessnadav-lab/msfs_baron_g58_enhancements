@@ -18,8 +18,7 @@ PackageDefinitions/
 PackageSources/SimObjects/Airplanes/asobo_baron_g58/
   attachments/asobo/function_exterior_baron/config/
     flight_model.cfg            flight-model chat (fenced [FUEL]/[FUEL_SYSTEM] block: systems chat)
-    engines.cfg                 systems chat
-    systems.cfg                 systems chat
+                                (NO systems.cfg / engines.cfg here: even empty ones break the stock systems)
 reference/stock-2024/vfs-tree.txt   stock file NAMES (contents encrypted); the validator's do-not-shadow list
 docs/tuning-log.md              flight model changes + canary and pitch test protocol
 docs/systems-tuning-log.md      systems changes + test profiles (run-up, takeoff FF, LOP, feather, electrical)
@@ -48,7 +47,7 @@ After a build, copy `Packages/cessnadav-aircraft-baron-g58-enhanced/` into your 
 | Area | Files |
 |---|---|
 | Flight model | `function_exterior_baron/config/flight_model.cfg` (including contact points, `[FLAPS.N]`), **except** `[FUEL]` / `[FUEL_SYSTEM]` |
-| Systems | `function_exterior_baron/config/engines.cfg`, `systems.cfg`, and the `[FUEL]` / `[FUEL_SYSTEM]` block fenced at the bottom of `flight_model.cfg` (see `docs/systems-notes.md`) |
+| Systems | the `[FUEL]` / `[FUEL_SYSTEM]` block fenced at the bottom of `flight_model.cfg`; where engines/systems changes can live is an open question (attachment-level `systems.cfg` breaks stock, see modding notes) |
 | Shared | package definition, `reference/stock-2024/vfs-tree.txt`, `tools/validate.py`, README: rebase before editing |
 
 To patch into another stock folder (e.g. `function_interior_baron/config/`), first add that folder's stock file list to `vfs-tree.txt`. The validator refuses uncatalogued folders.
