@@ -1,12 +1,16 @@
 # Baron G58 Enhancements (MSFS 2024)
 
-A reworked flight model and systems for the stock MSFS 2024 Beechcraft Baron G58. It patches the stock aircraft **in place**: both stock variants (standard and private charter) get the changes, and nothing else is added to the aircraft selector.
+A reworked flight model and systems for the stock MSFS 2024 Beechcraft Baron G58. It adds a separate variant, **Beechcraft Baron G58 Enhanced**; both stock variants stay untouched.
 
-Status: **scaffold.** No tuning yet. The first build is the canary test (`docs/tuning-log.md`, #0a/#0b).
+Status: **scaffold, second attempt.** No tuning yet. The first build is canary #0c (`docs/tuning-log.md`).
 
 ## How it hooks in
 
-The stock Baron's cfg files are encrypted, so there's no baseline to read or diff against. The package doesn't replace any stock file. It **adds** cfg files to a stock attachment folder that has none (`attachments/asobo/function_exterior_baron/config/`), and the sim merges them over the base aircraft. The files list only the keys that change. The mechanism follows Asobo's `DA62_Mod` SDK sample. Background, alternatives and open questions are in [`docs/msfs2024-modding-notes.md`](docs/msfs2024-modding-notes.md).
+**Our own preset** (2026-12-18; the same design works on the G36 Bonanza): `presets/cessnadav/baron_g58_enhanced/config/`, shown in the aircraft list as **"Beechcraft Baron G58 Enhanced"**. Its cfgs hold `[MODULAR_MERGE] auto = true` plus only the changed keys; the preset merges last, so our keys override the (encrypted) common files. Both stock variants stay untouched: fly the stock "Beechcraft Baron G58" as the control in the same session.
+
+The stock cfgs are encrypted, so there's no baseline to read or diff. `attached_objects.cfg` (which attaches the airframe and cockpit) is reconstructed from the G36's pattern: verify its model file names before the first build (`docs/tuning-log.md`, canary #0c).
+
+Earlier attempts and why they failed (attachment-level cfgs: no effect, and stubs that broke the stock aircraft) are in [`docs/msfs2024-modding-notes.md`](docs/msfs2024-modding-notes.md).
 
 ## Layout
 
@@ -14,29 +18,25 @@ The stock Baron's cfg files are encrypted, so there's no baseline to read or dif
 msfs_baron_g58_enhancements.xml          Dev Mode project file (open this in the sim)
 PackageDefinitions/
   cessnadav-aircraft-baron-g58-enhanced.xml   ModularSimObject, PackageOrderHint SIMOBJECTS_PATCH
-  cessnadav-aircraft-baron-g58-enhanced/ContentInfo/thumbnail.jpg
-PackageSources/SimObjects/Airplanes/asobo_baron_g58/
-  attachments/asobo/function_exterior_baron/config/
-    flight_model.cfg            flight-model chat (fenced [FUEL]/[FUEL_SYSTEM] block: systems chat)
-    engines.cfg                 systems chat
-    systems.cfg                 systems chat
-reference/stock-2024/vfs-tree.txt   stock file NAMES (contents encrypted); the validator's do-not-shadow list
-docs/tuning-log.md              flight model changes + canary and pitch test protocol
-docs/systems-tuning-log.md      systems changes + test profiles (run-up, takeoff FF, LOP, feather, electrical)
-docs/msfs2024-modding-notes.md  mechanism, build loop, gotchas, open questions
-docs/systems-notes.md           which cfg section holds which system, ownership, systems open questions
-docs/reference/g58-reference-data.md   POH / Continental targets, each with a source
-tools/validate.py               lint: never shadow a stock file, never patch common/, cfg syntax
-tools/effective.py              (systems chat) written for a stock baseline that can't exist; needs rework
+PackageSources/SimObjects/Airplanes/asobo_baron_g58/presets/cessnadav/baron_g58_enhanced/config/
+  aircraft.cfg            variant title + plain ui names
+  attached_objects.cfg    exterior + interior attachments (reconstructed; verify names)
+  flight_model.cfg        flight-model chat ([FUEL]/[FUEL_SYSTEM]: systems chat)
+  engines.cfg, systems.cfg  systems chat
+  ai, cameras, cockpit, gameplay, reference_points .cfg   [MODULAR_MERGE] stubs
+reference/stock-2024/vfs-tree.txt   stock file NAMES (contents encrypted); never shadow them
+docs/tuning-log.md              flight model changes + canary #0c + pitch test protocol
+docs/systems-tuning-log.md      systems changes + test profiles
+docs/msfs2024-modding-notes.md  mechanism history, gotchas, open questions
+tools/validate.py               lint: only our preset (or a new common/panel.<name>/), never stock paths
 ```
 
 ## Edit / test loop
 
-1. Edit the cfg files under `PackageSources/.../function_exterior_baron/config/` in VS Code.
+1. Edit the cfg files under `PackageSources/.../presets/cessnadav/baron_g58_enhanced/config/` in VS Code, or live in Dev Mode's SimObject Editor (Live Edition: save resyncs the sim and writes the repo file; some engine values need a flight restart).
 2. Run `python tools/validate.py`.
 3. In MSFS 2024 Dev Mode, choose **File > Open Project...** and pick `msfs_baron_g58_enhancements.xml`. In the Project Editor, right-click the package and choose **Build and Mount** (from the main menu, not in flight).
-4. Load the stock **Baron G58** and fly the test in `docs/tuning-log.md`.
-5. To compare with stock, unmount the package (or remove it from Community) and fly the same test.
+4. Fly **Beechcraft Baron G58 Enhanced** and the stock **Beechcraft Baron G58** in the same session (no unmounting needed).
 6. Log the result, then commit one logical change per commit.
 
 ## Install without Dev Mode
@@ -47,10 +47,9 @@ After a build, copy `Packages/cessnadav-aircraft-baron-g58-enhanced/` into your 
 
 | Area | Files |
 |---|---|
-| Flight model | `function_exterior_baron/config/flight_model.cfg` (including contact points, `[FLAPS.N]`), **except** `[FUEL]` / `[FUEL_SYSTEM]` |
-| Systems | `function_exterior_baron/config/engines.cfg`, `systems.cfg`, and the `[FUEL]` / `[FUEL_SYSTEM]` block fenced at the bottom of `flight_model.cfg` (see `docs/systems-notes.md`) |
+| Flight model | our preset's `flight_model.cfg` (including contact points, `[FLAPS.N]`), **except** `[FUEL]` / `[FUEL_SYSTEM]` |
+| Systems | our preset's `engines.cfg`, `systems.cfg`, and `[FUEL]` / `[FUEL_SYSTEM]` in `flight_model.cfg` (see `docs/systems-notes.md`) |
 | Shared | package definition, `reference/stock-2024/vfs-tree.txt`, `tools/validate.py`, README: rebase before editing |
 
-To patch into another stock folder (e.g. `function_interior_baron/config/`), first add that folder's stock file list to `vfs-tree.txt`. The validator refuses uncatalogued folders.
 
 MSFS 2024 only. MSFS 2020 has no modular aircraft and is out of scope for this package format.

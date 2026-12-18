@@ -37,6 +37,10 @@ Consequences:
 | Full-file VFS override of `common\config\flight_model.cfg` | Replaces the whole flight model with one written blind. |
 | A fresh "Enhanced" preset with only cfg overrides (the original scaffold) | Without its own `attached_objects.cfg` it loads no airframe attachments. Dropped. |
 
+## 2026-12-18: own-preset approach (second attempt), from the G36 Bonanza
+The G36 (`msfs_bonanza_g36_enhancements`) proved, in sim: (1) a package file at a stock path doesn't take effect (VFS keeps Asobo's); (2) **our own preset** with a unique `aircraft.cfg` title, the stock `attached_objects.cfg`, and `[MODULAR_MERGE]` cfgs with only changed keys **merges over common** (weight canary, then systems.cfg key by key); (3) `ui_*` names must be plain strings; (4) `panel = "<name>"` in our `aircraft.cfg` selects a new `common/panel.<name>/` (the G1000 v2 instrument ids are `AS1000_PFD_1` / `AS1000_MFD_3`, not stock panel.xml's names); (5) Dev Mode SimObject Editor Live Edition writes straight into the repo file.
+The Baron's blocker in December was the encrypted stock `attached_objects.cfg`. The G36's version shows it only attaches `Function_Exterior_*` and `Function_Interior_*` (they attach the part_* attachments), so ours is reconstructed. Open: the exact model file names; whether the stock preset cfgs are only generated stubs (check sizes). Canary #0c in `docs/tuning-log.md`.
+
 ## What the DA62 SDK sample shows about Asobo's layering (reference)
 
 Asobo's DA62 sample (`MSFS 2024 SDK\Samples\DevmodeProjects\SimObjects\Aircraft\DA62`) is a full, unencrypted 2024 modular twin:

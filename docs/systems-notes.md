@@ -1,5 +1,7 @@
 # Systems modeling notes (engines, fuel, electrical, props, gear)
 
+> **2026-12-18: files moved.** The package is now our own preset: systems files are `PackageSources/SimObjects/Airplanes/asobo_baron_g58/presets/cessnadav/baron_g58_enhanced/config/engines.cfg` and `systems.cfg` (`[MODULAR_MERGE]` format, changed keys only), plus `[FUEL]`/`[FUEL_SYSTEM]` in that folder's `flight_model.cfg`. The attachment-level files are gone (they broke the stock Baron). Electrical lessons from the G36 (bus tie relays, cut-in relays, v2 solver behaviour): `msfs_bonanza_g36_enhancements` `docs/runup-electrical.md` and the project handoff.
+
 Companion to [`msfs2024-modding-notes.md`](msfs2024-modding-notes.md), which covers the preset mechanism and the build loop. This file covers where each system lives in the cfg files, who owns what, and the systems-specific open questions.
 
 **Source of truth:** the G58 POH/AFM and Continental IO-550-C data, collected in [`reference/g58-reference-data.md`](reference/g58-reference-data.md). The sim's stock Baron numbers are only the starting point.

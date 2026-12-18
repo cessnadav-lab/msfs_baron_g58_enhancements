@@ -45,5 +45,7 @@ presets/asobo/baron_g58_private_charter/config/systems.cfg
 # attachments/asobo/: function_exterior_baron, function_interior_baron,
 # part_exterior_airframe, part_exterior_extras, part_exterior_wing_l,
 # part_exterior_wing_r, part_interior_cockpit (only the first is catalogued)
+# TODO: add function_exterior_baron/model/ and function_interior_baron/model/ file names
+# (needed by our attached_objects.cfg), and the stock preset cfg file sizes.
 attachments/asobo/function_exterior_baron/config/
 attachments/asobo/function_exterior_baron/config/attached_objects.cfg

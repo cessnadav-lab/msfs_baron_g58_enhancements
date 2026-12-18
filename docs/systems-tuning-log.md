@@ -1,5 +1,7 @@
 # Systems tuning log
 
+> **2026-12-18: files moved.** The package is now our own preset: systems files are `PackageSources/SimObjects/Airplanes/asobo_baron_g58/presets/cessnadav/baron_g58_enhanced/config/engines.cfg` and `systems.cfg` (`[MODULAR_MERGE]` format, changed keys only), plus `[FUEL]`/`[FUEL_SYSTEM]` in that folder's `flight_model.cfg`. The attachment-level files are gone (they broke the stock Baron). Electrical lessons from the G36 (bus tie relays, cut-in relays, v2 solver behaviour): `msfs_bonanza_g36_enhancements` `docs/runup-electrical.md` and the project handoff.
+
 Engines, props, fuel, electrical and the systems-owned sections of `flight_model.cfg`. Flight-model changes go in [`tuning-log.md`](tuning-log.md).
 
 One row per change, newest at the bottom. "Old" is the inherited stock value unless an earlier row changed it (`python tools/effective.py <file>` lists it). "Target" is the POH/Continental value from [`reference/g58-reference-data.md`](reference/g58-reference-data.md), with its row ID.
