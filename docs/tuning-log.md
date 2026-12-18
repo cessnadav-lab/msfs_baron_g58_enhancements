@@ -27,6 +27,10 @@ Build and Mount, then in the same session:
 | 5000 shown but something else changed vs stock (stations, tanks, avionics, FM) | The stock preset layer held real content that our preset dropped. Report what changed. |
 | Stock weight shown | The preset isn't merging. Check the VFS projector for our files, as on the G36 (canary #0 there). |
 
+**Result 2026-12-18: PASSED.** "Beechcraft Baron G58 Enhanced" appears with exterior and cockpit (reconstructed attached_objects.cfg names correct), EFB empty weight 5000, seats and cargo stations present. The preset merges over the encrypted common.
+**Live editing is disabled** for this aircraft: the Dev Mode SimObject Editor shows all zeros (not even our values) and warns that live editing is disabled (encrypted stock). Tuning is build-and-fly: edit, Build and Mount, measure (FDR: G36 repo `tools/fdr/`).
+Still to compare against stock: fuel tanks, avionics master, fuel cutoffs, engine start, cruise IAS. Remove the canary line once done.
+
 ## Test protocol for pitch changes (keep it the same so results compare)
 - Same weight and CG loadout each time (record it), same altitude and IAS, trimmed hands-off.
 - Doublet or step on the elevator, then note overshoot, number of oscillations to settle, and the period.
