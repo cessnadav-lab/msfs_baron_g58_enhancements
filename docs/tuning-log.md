@@ -41,3 +41,5 @@ Still to compare against stock: fuel tanks, avionics master, fuel cutoffs, engin
 |---|---|---|---|---|---|---|---|
 | 0a | | flight_model.cfg / WEIGHT_AND_BALANCE | empty_weight | ? → 6000 | Canary: prove the attachment patch merges (ground check) | | delete |
 | 0b | | flight_model.cfg / FLIGHT_TUNING | parasite_drag_scalar | ? → 2 | Canary: prove it merges in flight | | delete |
+| 0c | 2026-12-18 | flight_model.cfg / WEIGHT_AND_BALANCE (own preset) | empty_weight | ? → 5000 | Canary: own preset merges | **Passed** (see above) | removed 2026-12-21 |
+| 1 | 2026-12-21 | flight_model.cfg (Groups A, B, D) + engines.cfg | inertia, stability/control, steering schedule; IO-550-C specs; McCauley prop specs; G36 fuel/power/EGT calibration | stock → G36-derived baseline (values and basis: docs/sources.md) | Start from the levers proven on the G36 Bonanza Enhanced; each group can be commented out to return to stock | | |
