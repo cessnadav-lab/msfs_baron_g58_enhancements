@@ -2,7 +2,11 @@
 _PackageInt/
 Packages/
 PackagesMetadata/
+# tools/build_package.py output
+dist/
 *.log
+# Project Editor per-user state
+*.xml.user
 # OS / editor
 Thumbs.db
 desktop.ini
