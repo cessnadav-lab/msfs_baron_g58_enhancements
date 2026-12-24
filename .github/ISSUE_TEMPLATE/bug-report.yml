@@ -1,0 +1,35 @@
+name: Bug report
+description: Something broke - the variant doesn't load, an instrument or system misbehaves, a crash
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Package version
+      placeholder: v0.2.0
+    validations:
+      required: true
+  - type: input
+    id: sim
+    attributes:
+      label: MSFS 2024 version and store
+      placeholder: 1.9.37, Microsoft Store
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and the steps to get there
+    validations:
+      required: true
+  - type: textarea
+    id: community
+    attributes:
+      label: Other mods in Community
+      description: Especially anything touching the Baron G58 or the G1000 (e.g. the G1000 NXi enhancements plugin, version or branch).
+  - type: checkboxes
+    id: stock
+    attributes:
+      label: Stock check
+      options:
+        - label: The stock "Beechcraft Baron G58" does NOT have this problem

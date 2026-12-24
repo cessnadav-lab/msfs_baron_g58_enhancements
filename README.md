@@ -2,7 +2,18 @@
 
 A reworked flight model and systems for the stock MSFS 2024 Beechcraft Baron G58. It adds a separate variant, **Beechcraft Baron G58 Enhanced**; both stock variants stay untouched.
 
-Status: **scaffold, second attempt.** No tuning yet. The first build is canary #0c (`docs/tuning-log.md`).
+Status: **pre-release (0.x), in active tuning.** Flight model, engines and electrical are being calibrated against the POH and Textron data; see `docs/tuning-log.md` and `docs/systems-tuning-log.md`.
+
+## Install
+
+1. Download the latest `cessnadav-aircraft-baron-g58-enhanced-v*.zip` from **[Releases](https://github.com/cessnadav-lab/msfs_baron_g58_enhancements/releases)**.
+2. Unzip it into your MSFS 2024 **Community** folder, so you get `Community/cessnadav-aircraft-baron-g58-enhanced/` with `manifest.json` inside.
+3. Start the sim and pick **"Beechcraft Baron G58 Enhanced"** in the aircraft list. The stock "Beechcraft Baron G58" stays untouched.
+
+**Recommended:** the [G1000 NXi enhancements](https://github.com/slavadon/msfs-g1000nxi-enhancements) plugin, for the Garmin-accurate G58 EIS (twin MAN/RPM dials, lean page, ALT Load) and CAS. Until those fixes are merged there, use the fork: [cessnadav-lab/msfs-g1000nxi-enhancements](https://github.com/cessnadav-lab/msfs-g1000nxi-enhancements/tree/G36_NXi_text), branch `G36_NXi_text`.
+
+To remove it, delete that folder. Pre-release builds (0.x) are works in progress: reports are welcome (see [Contributing](CONTRIBUTING.md)).
+
 
 ## How it hooks in
 
@@ -29,6 +40,7 @@ docs/tuning-log.md              flight model changes + canary #0c + pitch test p
 docs/systems-tuning-log.md      systems changes + test profiles
 docs/msfs2024-modding-notes.md  mechanism history, gotchas, open questions
 tools/validate.py               lint: only our preset (or a new common/panel.<name>/), never stock paths
+tools/build_package.py          Community package + release zip without Dev Mode (CI uses it)
 ```
 
 ## Edit / test loop
@@ -37,19 +49,27 @@ tools/validate.py               lint: only our preset (or a new common/panel.<na
 2. Run `python tools/validate.py`.
 3. In MSFS 2024 Dev Mode, choose **File > Open Project...** and pick `msfs_baron_g58_enhancements.xml`. In the Project Editor, right-click the package and choose **Build and Mount** (from the main menu, not in flight).
 4. Fly **Beechcraft Baron G58 Enhanced** and the stock **Beechcraft Baron G58** in the same session (no unmounting needed).
-6. Log the result, then commit one logical change per commit.
+5. Log the result, then commit one logical change per commit.
 
-## Install without Dev Mode
+## Build without Dev Mode
 
-After a build, copy `Packages/cessnadav-aircraft-baron-g58-enhanced/` into your MSFS 2024 Community folder. The builder generates `layout.json` and `manifest.json`.
+`python tools/build_package.py` writes `dist/package/cessnadav-aircraft-baron-g58-enhanced/` (drop it into Community) and a release zip. It matches a Dev Mode build byte for byte; CI uses it for every release.
 
-## Ownership (two chats share this repo)
+## Areas
 
 | Area | Files |
 |---|---|
 | Flight model | our preset's `flight_model.cfg` (including contact points, `[FLAPS.N]`), **except** `[FUEL]` / `[FUEL_SYSTEM]` |
 | Systems | our preset's `engines.cfg`, `systems.cfg`, and `[FUEL]` / `[FUEL_SYSTEM]` in `flight_model.cfg` (see `docs/systems-notes.md`) |
-| Shared | package definition, `reference/stock-2024/vfs-tree.txt`, `tools/validate.py`, README: rebase before editing |
+| Shared | package definition, `reference/stock-2024/vfs-tree.txt`, `tools/`, README |
 
 
 MSFS 2024 only. MSFS 2020 has no modular aircraft and is out of scope for this package format.
+
+## Contributing
+
+Pilots with time in type, A&Ps and sim builders are very welcome: see [CONTRIBUTING.md](CONTRIBUTING.md) for the standards (every value needs a published basis, no third-party values, one logged change per commit) and the PR checklist. Handling and performance reports go in [Issues](../../issues/new/choose).
+
+## License
+
+[MIT](LICENSE). Microsoft Flight Simulator and Asobo's aircraft are not included and are needed separately.
