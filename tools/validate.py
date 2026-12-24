@@ -53,7 +53,10 @@ def parse(path):
         comment_prefixes=(";", "//", "#"), delimiters=("=",),
     )
     cp.optionxform = str.lower  # MSFS keys are case-insensitive
-    cp.read_string(path.read_text(encoding="utf-8-sig", errors="replace"), source=str(path))
+    # The sim ignores leading whitespace; configparser would read an indented line as part of the
+    # previous value (an uncommented " [SECTION]" swallowed the section after it).
+    text = path.read_text(encoding="utf-8-sig", errors="replace")
+    cp.read_string("\n".join(line.lstrip() for line in text.splitlines()), source=str(path))
     return cp
 
 
