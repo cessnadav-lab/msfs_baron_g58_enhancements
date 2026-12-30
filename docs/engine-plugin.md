@@ -15,7 +15,11 @@ Forked on 2026-12-30 from the G36 plugin (`msfs_bonanza_g36_enhancements`, build
 
 No fixed-temperature canary is needed: the plugin reports what it did, and 12 different cylinder readings can only come from it.
 
-MFD console first:
+**Without the console (do this first).** The Coherent debugger can crash the sim (twice on 2026-12-30, seconds after the line below). Load on a runway with the engines running, open the Lean page and look at the highlighted cylinder number: CHT 6 and EGT 5 on both engines means the plugin has the gauges. Stock highlights 1 on both.
+
+If you do need the console, start the sim with `-DisableJSJIT` (Asobo's suggestion for debugger crashes; the sim runs JavaScript slower with it).
+
+MFD console:
 
 ```
 [window.__CNAV_BARON_ENGINE_PLUGIN__, window.CNAV && CNAV.aircraft.name, SimVar.GetSimVarValue('L:CNAV_ENG_GAUGES_MFD','number'), SimVar.GetSimVarValue('L:CNAV_ENG_UNMATCHED','number')]
