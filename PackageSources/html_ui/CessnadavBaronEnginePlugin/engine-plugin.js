@@ -1,7 +1,7 @@
 /**
  * Engine plugin for the G1000 NXi: Baron G58 "Enhanced" variant, MSFS 2024.
  *
- * BUILD 5: priming, flooding and vapor lock, EGT and CHT for each cylinder, and spark plug fouling. Plugs foul at low RPM with a rich mixture. With one magneto off,
+ * BUILD 6: priming, flooding and vapor lock, EGT and CHT for each cylinder, and spark plug fouling. Plugs foul at low RPM with a rich mixture. With one magneto off,
  * a fouled plug makes its cylinder miss, at random: rough running and a bigger mag drop. With
  * both on there is no effect. Running lean at about 1500 RPM burns it off.
  * EGT and CHT: see the THERMAL table. The gauges read our L:vars; the sim's own values don't change.
@@ -43,6 +43,7 @@
         rpmFull: 800, rpmNone: 1200,        // full rate at or below rpmFull, fading to none at rpmNone
         richFrom: 0.078, richFull: 0.093,   // fuel/air ratio, not lever. None at best power (about 0.078);
                                             // rate 1 at richFull (full rich, standard day, sea level); no upper limit
+        ratioMax: 0.15,
         minutes: 18,                // rate 1: minutes for a typical lower plug to go from clean to dead
         coldBelow: 60, warmAbove: 120, cold: 1.5,   // cold engine (CHT, deg C) fouls this many times faster
         pace: 0.3,                  // overall luck, shared by both magnetos. Redrawn with the plug rates
@@ -123,7 +124,7 @@
     var LV_GAUGES_MFD = 'L:CNAV_ENG_GAUGES_MFD';    // EGT and CHT values redirected on the MFD
     var LV_GAUGES_PFD = 'L:CNAV_ENG_GAUGES_PFD';    // EGT and CHT values redirected on the PFD
     var LV_UNMATCHED = 'L:CNAV_ENG_UNMATCHED';      // 1: a gauge isn't showing the sim's value in C, F or R
-    var BUILD = 5;
+    var BUILD = 6;
 
     // Hottest cylinder: L:CNAV_ENG_CHT_C_1. One cylinder: L:CNAV_ENG_CHT_C_1_4 (engine 1, cylinder 4).
     function lvTemp(kind, engine, cylinder) {
@@ -269,7 +270,8 @@
     function foulRate(rpm, ratio, chtC) {
         var f = FOUL;
         if (rpm < f.rpmNone) {
-            var rich = Math.max((ratio - f.richFrom) / (f.richFull - f.richFrom), 0);
+            // Richer than ratioMax doesn't burn: a reading above it is the sim, not the engine.
+            var rich = Math.max((Math.min(ratio, f.ratioMax) - f.richFrom) / (f.richFull - f.richFrom), 0);
             var slow = clamp01((f.rpmNone - rpm) / (f.rpmNone - f.rpmFull));
             var cold = 1 + (f.cold - 1) * clamp01((f.warmAbove - chtC) / (f.warmAbove - f.coldBelow));
             return rich * slow * cold / (f.minutes * 60);
@@ -303,7 +305,7 @@
         var key = 'CNAV_ENG_FOUL_3_' + aircraft.name;
         var engines = [];
         for (var e = 0; e < aircraft.engines; e++) {
-            engines.push({ L: [0, 0, 0, 0, 0, 0], R: [0, 0, 0, 0, 0, 0], rates: drawRates(), carry: 0, missed: 0 });
+            engines.push({ L: [0, 0, 0, 0, 0, 0], R: [0, 0, 0, 0, 0, 0], rates: drawRates(), carry: 0, missed: 0, ratioPeak: 0 });
         }
         var saved = '', lastSave = nowS(), last = nowS(), simT = NaN, simSeen = nowS();
 
@@ -354,7 +356,9 @@
                 var rpm = get('GENERAL ENG RPM:' + e, 'rpm');
                 if (!(rpm > 300)) continue;
                 var ratio = get('RECIP MIXTURE RATIO:' + e, 'ratio');
+                if (ratio > en.ratioPeak) en.ratioPeak = ratio;
                 var d = foulRate(rpm, ratio, api.chtC(e)) * dt * (api.speed || 1);
+                if (d > 0 && !api.started(e)) d = 0;    // a start that's being held off isn't a running engine
                 if (d > 0 && Math.max.apply(null, en.L.concat(en.R)) === 0) en.rates = drawRates();
                 for (var c = 0; c < 6; c++) {
                     // Burn-off isn't scaled by the plug's rate: a slow fouler cleans as fast as the others.
@@ -383,6 +387,12 @@
 
         var api = {
             speed: 1,
+            started: function () { return true; },      // replaced by the priming model
+            /** Cylinders with no spark from either magneto's plug, on average. */
+            dead: function (e) {
+                var en = engines[e - 1];
+                return en.L.reduce(function (n, l, c) { return n + missChance(l) * missChance(en.R[c]); }, 0);
+            },
             tune: FOUL,
             start: START,
             aircraft: aircraft,
@@ -515,12 +525,12 @@
             if (!blocked && burning && rpm > 400) en.running = true;
         }
 
-        /** One line per engine at the bottom of the MFD, and for 20 s after. No console needed. */
+        /** One line per engine at the bottom of the MFD, and for a minute after, or while a cylinder is dead. No console needed. */
         var box = null, showUntil = 0, lastShow = 0;
         function show(now) {
             if (now - lastShow < 0.25) return;
             lastShow = now;
-            if (engines.some(function (en) { return en.busy; })) showUntil = now + 20;
+            if (engines.some(function (en, i) { return en.busy || fouling.dead(i + 1) > 0.2; })) showUntil = now + 60;
             var on = START.show && now < showUntil;
             if (!box) {
                 if (!on) return;
@@ -538,6 +548,10 @@
                     + ' C  pump ' + (pump === 0 ? 'off' : pump === 1 ? 'HI' : 'LO') + '  psi ' + Math.round(get('GENERAL ENG FUEL PRESSURE:' + e, 'psi'))
                     + '  RPM ' + Math.round(get('GENERAL ENG RPM:' + e, 'rpm')) + '  burning ' + get('GENERAL ENG COMBUSTION:' + e, 'bool')
                     + '  starter ' + get('GENERAL ENG STARTER ACTIVE:' + e, 'bool');
+            });
+            fouling.engines.forEach(function (en, i) {
+                lines.push('ENG ' + (i + 1) + '  plugs out L ' + plugsOut(en.L).toFixed(1) + ' R ' + plugsOut(en.R).toFixed(1) + '  dead cylinders ' + fouling.dead(i + 1).toFixed(1)
+                    + '  F/A ' + get('RECIP MIXTURE RATIO:' + (i + 1), 'ratio').toFixed(3) + ' (highest ' + en.ratioPeak.toFixed(3) + ')');
             });
             box.textContent = lines.join('\n') + '\n(build ' + BUILD + ')';
         }
@@ -728,6 +742,7 @@
                 var starting = createStarting(aircraft, fouling, thermal);
                 fouling.fuel = starting.print;
                 fouling.starting = starting;
+                fouling.started = function (e) { return starting.engines[e - 1].running !== false; };
                 setInterval(function () { try { starting.tick(); } catch (e) {} }, TICK_MS);
             } catch (e) {
                 console.error('Engine plugin: onInstalled', e);

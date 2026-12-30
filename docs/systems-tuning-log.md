@@ -18,7 +18,8 @@ One row per change, newest at the bottom. "Old" is the inherited stock value unl
 | S-EP2 | 2026-12-30 | engine plugin build 2 | fuel pump | `GENERAL ENG FUEL PUMP ON` → cockpit switch plus fuel pressure | Priming counts fuel with the pump on | The simvar stays 0 in the G58 with the pump at 25 psi, so priming never counted | | |
 | S-EP3 | 2026-12-30 | engine plugin build 3 | START.method | watch → valve | Cold engine needs a prime | Priming on, so it can be tested without the debugger | start card in `docs/engine-plugin.md` | FAIL: started unprimed and flooded | |
 | S-EP4 | 2026-12-30 | engine plugin build 4 | hold-off, fuel flow gauge, MFD readout | — | Start card A to E | Second fuel shutoff command; pump flow shown for a stopped engine; temporary readout, since the debugger crashes the sim | Verdicts right, but both engines started | |
-| S-EP5 | 2026-12-30 | engine plugin build 5 | START.method | valve → rpm | Start card A to E | The G58 ignores the fuel valve commands. RPM held at 200 while cranking, then a coast-down | | |
+| S-EP5 | 2026-12-30 | engine plugin build 5 | START.method | valve → rpm | Start card A to E | The G58 ignores the fuel valve commands. RPM held at 200 while cranking, then a coast-down | PASS (stutters when the sim releases the starter) | yes |
+| S-EP6 | 2026-12-30 | engine plugin build 6 | fouling | — | No fouling while a start is held off | Left engine showed three dead cylinders on the EGT bars after build 5; fuel/air reading now limited to 0.15, readout shows plugs and the highest reading | | |
 
 ## Test profiles
 

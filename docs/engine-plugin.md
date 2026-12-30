@@ -4,7 +4,7 @@ Engine behaviour the sim lacks: EGT and CHT for each of the 12 cylinders, spark 
 
 Forked on 2026-12-30 from the G36 plugin (`msfs_bonanza_g36_enhancements`, build 12), where the model is described: that repo's `docs/engine-plugin.md`. It reads no aircraft file, so the encrypted G58 is no obstacle. It only runs on "Beechcraft Baron G58 Enhanced"; the stock Baron is the control.
 
-**Status: build 5 (test build).**
+**Status: build 6 (test build).**
 
 First tests in the Baron, 2026-12-30: gauges, temperatures and fouling work. Tuning is still the G36's.
 
@@ -29,7 +29,7 @@ MFD console:
 
 | # | Do | Expect | Result |
 |---|---|---|---|
-| 1 | The line above | `[5, "G58", 6, 0]`: build 5, Baron, CHT on the Engine page plus EGT and CHT on the Lean page for two engines, all units recognised. The 6 is an estimate; 0 usually means a G36 package older than 0.2.7 is installed too: its copy took the gauges first. Update it, or check with `window.__CNAV_ENGINE_PLUGIN__` (13 or higher, or undefined) | 2026-12-30: `[1, "G58", 0, 0]`, with G36 0.2.4 (build 12) installed. Repeat after updating it |
+| 1 | The line above | `[6, "G58", 6, 0]`: build 6, Baron, CHT on the Engine page plus EGT and CHT on the Lean page for two engines, all units recognised. The 6 is an estimate; 0 usually means a G36 package older than 0.2.7 is installed too: its copy took the gauges first. Update it, or check with `window.__CNAV_ENGINE_PLUGIN__` (13 or higher, or undefined) | 2026-12-30: `[1, "G58", 0, 0]`, with G36 0.2.4 (build 12) installed. Repeat after updating it |
 | 2 | Lean page, both engines running | Six different bars per engine, for EGT and CHT | PASS 2026-12-30 |
 | 3 | Lean the right engine only | Only the right engine's EGT and CHT move | PASS 2026-12-30 |
 | 4 | `CNAV.temps()` with each cowl flap lever closed, then open | "cooling air" changes for that engine only, and goes up when open | PASS 2026-12-30: cooling air 0.21 closed, 0.34 open, right engine each time |
@@ -51,7 +51,11 @@ Load cold and dark on the ground, about 20 °C or warmer. "Prime" is mixture and
 | D | Right engine: prime 3 s on HI, crank | It starts; the left engine isn't affected | |
 | E | While priming on HI, mixture and throttle full forward | Fuel flow gauge about 17 GPH for that engine; 0 with the pump off | |
 
-Build 5 shows a green readout at the bottom of the MFD while a pump runs or an engine cranks, and for 20 s after. Photograph it if a step fails. It goes away (`START.show = false`) once the start card passes.
+A green readout shows at the bottom of the MFD while a pump runs or an engine cranks and for a minute after, and as long as a cylinder is dead. Photograph it if a step fails. It goes away (`START.show = false`) once the empty EGT bars are explained.
+
+Start card: passed 2026-12-30 with build 5 (David). A held start stutters when the sim lets go of the starter by itself.
+
+**Open:** three empty EGT bars on the left engine after those tests: both plugs dead in the same cylinder. Either real fouling (it's saved between flights; about 17 to 25 min of cold, full-rich idle) or a wild fuel/air reading while the start was held off. Build 6 rules the second one out and shows the highest reading. To clear it: lean at 1400 RPM or more for about a minute, or about 3 minutes above 2000 RPM.
 
 History: the fuel valve commands used in the G36 do nothing here (readout photo of build 4: right verdicts, both engines held, both started). The G58 has a three-way selector per engine (off, on, crossfeed; David), not a valve the plugin can shut without moving it. Build 5 limits the RPM instead (`START.crankRpm`, `START.coastSeconds`).
 

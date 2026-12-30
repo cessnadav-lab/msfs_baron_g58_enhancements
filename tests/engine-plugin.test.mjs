@@ -109,7 +109,7 @@ function starter({ method = 'rpm', cht: c, oat = 20, running = 0 } = {}) {
   run(d);
   const start = d.w.CNAV.starting; d.w.CNAV.start.method = method;
   const s = {
-    vars: v, en: () => start.engines[0], cht: c, sw: 0, power: true, dies: true, box: () => made, setWarm: c => { d.w.CNAV.start.warmC = c; },
+    vars: v, en: () => start.engines[0], cht: c, sw: 0, power: true, dies: true, box: () => made, cnav: () => d.w.CNAV, tickClock: ms => { clock.ms += ms; }, setWarm: c => { d.w.CNAV.start.warmC = c; },
     go(sec, { pump = 0, mix = 0, thr = 0, crank = 0 }, dt = 0.05) {
       Object.assign(v, { 'B:FUEL_Pump_1': pump ? s.sw : 2, 'GENERAL ENG FUEL PRESSURE:1': pump && s.power ? 25 : 0, 'GENERAL ENG MIXTURE LEVER POSITION:1': mix, 'GENERAL ENG THROTTLE LEVER POSITION:1': thr, 'GENERAL ENG STARTER ACTIVE:1': crank });
       dt = Math.min(dt, 0.5); let cranked = 0;
@@ -194,6 +194,16 @@ const tests = {
     s.go(3, { pump: 1, mix: 100, thr: 100 }); s.go(5, { mix: 100, thr: 10 }); assert.ok(rpm() < 100, `by itself ${rpm()}`);
     assert.equal(s.tryStart(), true);
   },
+  'a start being held off, or a wild mixture reading, does not foul the plugs'() {
+    const s = starter(), c = s.cnav();
+    Object.assign(s.vars, { 'GENERAL ENG COMBUSTION:1': 0, 'E:SIMULATION TIME': 1 });
+    s.go(1, { mix: 100, thr: 10, crank: 1 });
+    const foul = (sec, fa) => { for (let i = 0; i < sec * 50; i++) { s.tickClock(20); Object.assign(s.vars, { 'GENERAL ENG COMBUSTION:1': 1, 'GENERAL ENG RPM:1': 600, 'RECIP MIXTURE RATIO:1': fa }); s.vars['E:SIMULATION TIME'] += 0.02; c.tick(); } return Math.max(...c.engines[0].L, ...c.engines[0].R); };
+    assert.equal(s.en().running, false); assert.equal(foul(10, 15), 0);
+    s.en().running = true; const wild = foul(10, 15); assert.ok(wild > 0 && wild < 0.2, `wild ${wild}`);
+    assert.equal(c.engines[0].ratioPeak, 15);
+    c.engines[0].L.fill(1); c.engines[0].R.fill(0); near(c.dead(1), 0); c.engines[0].R[2] = 1; near(c.dead(1), 1);
+  },
   'fuel flow gauge: shows the pump filling a stopped engine, otherwise the sim value'() {
     const s = starter(); const P = 'L:CNAV_ENG_PRIME_GPH_1';
     s.go(1, { pump: 1, mix: 100, thr: 100 }); near(s.vars[P], 16.8);
@@ -212,7 +222,7 @@ const tests = {
     s.go(1, {}); assert.equal(el.n, 0);
     s.go(1, { pump: 1, mix: 100, thr: 100 }); assert.match(el.last.textContent, /ENG 1  needs prime  fuel 0\.\d \(2\.0 to 6\.0\).*pump HI/);
     s.go(3, { mix: 100, thr: 10, crank: 1 }); assert.match(el.last.textContent, /HOLDING/);
-    s.go(40, {}); assert.equal(el.last.style.display, 'none');
+    s.go(80, {}); assert.equal(el.last.style.display, 'none');
   },
   'both packages installed: only the copy for this airplane touches anything'() {
     const store = {}, vars = { TITLE: 'Beechcraft Baron G58 Enhanced', 'ENG CYLINDER HEAD TEMPERATURE:1': 90 }, clock = { ms: 1e12 };
