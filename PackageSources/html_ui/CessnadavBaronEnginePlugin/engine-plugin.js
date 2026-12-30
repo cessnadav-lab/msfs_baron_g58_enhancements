@@ -1,7 +1,7 @@
 /**
  * Engine plugin for the G1000 NXi: Baron G58 "Enhanced" variant, MSFS 2024.
  *
- * BUILD 2: priming, flooding and vapor lock, EGT and CHT for each cylinder, and spark plug fouling. Plugs foul at low RPM with a rich mixture. With one magneto off,
+ * BUILD 3: priming, flooding and vapor lock, EGT and CHT for each cylinder, and spark plug fouling. Plugs foul at low RPM with a rich mixture. With one magneto off,
  * a fouled plug makes its cylinder miss, at random: rough running and a bigger mag drop. With
  * both on there is no effect. Running lean at about 1500 RPM burns it off.
  * EGT and CHT: see the THERMAL table. The gauges read our L:vars; the sim's own values don't change.
@@ -91,8 +91,8 @@
     var START = {
         // How a start is held off: 'valve' shuts the fuel valve while cranking, 'watch' never interferes.
         // Tried 2026-12-30: GENERAL ENG COMBUSTION EX1 doesn't stop a start, and capping RPM stops the prop dead.
-        // The G58's fuel valve isn't checked yet, so it only watches: CNAV.start.method = 'valve' to try.
-        method: 'watch',
+        // On since build 3 to test it without the console. If the G58's fuel valve misbehaves, set 'watch'.
+        method: 'valve',
         needCold: 2, coldC: 20,     // fuel needed at this head temperature...
         warmC: 70,                  // ...falling to none here, and rising below coldC at the same rate
         span: 4,                    // flooded above the need plus this
@@ -118,7 +118,7 @@
     var LV_GAUGES_MFD = 'L:CNAV_ENG_GAUGES_MFD';    // EGT and CHT values redirected on the MFD
     var LV_GAUGES_PFD = 'L:CNAV_ENG_GAUGES_PFD';    // EGT and CHT values redirected on the PFD
     var LV_UNMATCHED = 'L:CNAV_ENG_UNMATCHED';      // 1: a gauge isn't showing the sim's value in C, F or R
-    var BUILD = 2;
+    var BUILD = 3;
 
     // Hottest cylinder: L:CNAV_ENG_CHT_C_1. One cylinder: L:CNAV_ENG_CHT_C_1_4 (engine 1, cylinder 4).
     function lvTemp(kind, engine, cylinder) {

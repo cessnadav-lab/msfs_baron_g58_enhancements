@@ -174,9 +174,13 @@ const tests = {
     assert.ok(writes.includes('GENERAL ENG PCT MAX RPM:2') && !writes.includes('GENERAL ENG PCT MAX RPM:1'));
     assert.ok(T('EGT', 2) < T('EGT', 1) - 200, 'dead cylinders go cold on that engine only');
   },
-  'starting: watches only, until the G58 fuel valve and pump switch are checked'() {
-    const v = { TITLE: 'Beechcraft Baron G58 Enhanced' }, d = display('mfd', v, { ms: 1e12 }, {});
-    run(d); assert.equal(d.w.CNAV.start.method, 'watch');
+  'start card: cold needs a prime; 3 s on HI starts it; 3 s on LO is not enough; 10 s on HI floods'() {
+    assert.equal(starter().tryStart(), false);
+    const go = (sec, sw = 0) => { const s = starter(); s.sw = sw; s.go(sec, { pump: 1, mix: 100, thr: 100 }); const ok = s.tryStart(); assert.equal(s.vars['GENERAL ENG FUEL VALVE:1'], 1); return ok; };
+    assert.equal(go(3), true); assert.equal(go(3, 1), false); assert.equal(go(10), false);
+    const again = starter(); again.tryStart(); again.go(3, { pump: 1, mix: 100, thr: 100 }); assert.equal(again.tryStart(), true);
+    const d = display('mfd', { TITLE: 'Beechcraft Baron G58 Enhanced' }, { ms: 1e12 }, {});
+    run(d); assert.equal(d.w.CNAV.start.method, 'valve');
   },
   'both packages installed: only the copy for this airplane touches anything'() {
     const store = {}, vars = { TITLE: 'Beechcraft Baron G58 Enhanced', 'ENG CYLINDER HEAD TEMPERATURE:1': 90 }, clock = { ms: 1e12 };
