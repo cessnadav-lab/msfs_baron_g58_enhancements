@@ -11,6 +11,8 @@ One row per change, newest at the bottom. "Old" is the inherited stock value unl
 | S0 | | engines.cfg / — | (canary) | — | — | Prove the engines.cfg preset layer merges | | remove after |
 | S-EP1 | 2026-12-30 | PackageSources/html_ui (new) | engine plugin build 1 | none → forked from the G36 plugin, build 12 | — | EGT/CHT per cylinder, plug fouling; priming watches only | `docs/engine-plugin.md`, first flight card | |
 | S1 | 2026-12-30 | engines.cfg [PISTON_ENGINE] | volumetric efficiency; full-rich fuel/air | 0.85 → 0.93; 0.0942 → 0.090 | POH cruise and climb fuel flow | G36 values, as a better starting point. Predicted per side: about 27 GPH full rich at sea level; 17.1 rich / 14.5 lean at 6,000 ft, 2500 RPM | | |
+| S2 | 2026-12-30 | engines.cfg [PISTON_ENGINE] | single_magneto_efficiency | unset (stock) → 0.945 | Mag drop 100 to 120 RPM at 1700 | Stock drop 30 RPM on both engines, clean plugs. The G36 gives about 110 with 0.945; the Baron may respond less. Too small: lower it | | |
+| S-EP2 | 2026-12-30 | engine plugin build 2 | fuel pump | `GENERAL ENG FUEL PUMP ON` → cockpit switch plus fuel pressure | Priming counts fuel with the pump on | The simvar stays 0 in the G58 with the pump at 25 psi, so priming never counted | | |
 
 ## Test profiles
 

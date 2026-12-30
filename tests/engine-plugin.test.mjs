@@ -106,9 +106,9 @@ function starter({ method = 'valve', cht: c, oat = 20, running = 0 } = {}) {
   run(d);
   const start = d.w.CNAV.starting; d.w.CNAV.start.method = method;
   const s = {
-    vars: v, en: () => start.engines[0], cht: c,
+    vars: v, en: () => start.engines[0], cht: c, sw: 0, power: true, setWarm: c => { d.w.CNAV.start.warmC = c; },
     go(sec, { pump = 0, mix = 0, thr = 0, crank = 0 }, dt = 0.05) {
-      Object.assign(v, { 'GENERAL ENG FUEL PUMP ON:1': pump, 'GENERAL ENG MIXTURE LEVER POSITION:1': mix, 'GENERAL ENG THROTTLE LEVER POSITION:1': thr, 'GENERAL ENG STARTER ACTIVE:1': crank });
+      Object.assign(v, { 'B:FUEL_Pump_1': pump ? s.sw : 2, 'GENERAL ENG FUEL PRESSURE:1': pump && s.power ? 25 : 0, 'GENERAL ENG MIXTURE LEVER POSITION:1': mix, 'GENERAL ENG THROTTLE LEVER POSITION:1': thr, 'GENERAL ENG STARTER ACTIVE:1': crank });
       dt = Math.min(dt, 0.5); let cranked = 0;
       for (let t = 0; t < sec; t += dt) {
         clock.ms += dt * 1000;
@@ -369,11 +369,19 @@ const tests = {
     assert.equal(verdict(0, { cht: 90 }), true, 'warm: no prime needed');
     assert.equal(verdict(3, { oat: -10 }), false, 'freezing: needs more');
   },
-  'pump on LO primes about six times slower than HI; an aircraft without the switch event counts as HI'() {
-    const lo = starter(); lo.vars['B:FUEL_Pump_1'] = 1; lo.go(3, { pump: 1, mix: 100, thr: 100 });
+  'pump on LO primes about six times slower than HI; a pump without power does not prime'() {
+    const lo = starter(); lo.sw = 1; lo.go(3, { pump: 1, mix: 100, thr: 100 });
     const hi = starter(); hi.go(3, { pump: 1, mix: 100, thr: 100 });
     near(lo.en().fuel / hi.en().fuel, 0.16);
     assert.ok(hi.en().fuel > 2.9);
+    const dead = starter(); dead.power = false; dead.go(3, { pump: 1, mix: 100, thr: 100 });
+    assert.equal(dead.en().fuel, 0);
+  },
+  'flight card step 9: a warm engine starts unprimed; with warmC raised to 300 it is held off'() {
+    assert.ok(starter({ cht: 90 }).tryStart());
+    const s = starter({ cht: 90 }); s.setWarm(300);
+    assert.ok(!s.tryStart());
+    assert.equal(s.vars['GENERAL ENG FUEL VALVE:1'], 1);
   },
   'flooded: cranking with the throttle open and mixture at cutoff clears it; closed throttle barely does'() {
     const s = starter(); s.go(9, { pump: 1, mix: 100, thr: 100 });
