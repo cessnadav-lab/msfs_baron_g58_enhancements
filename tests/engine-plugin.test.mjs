@@ -361,6 +361,23 @@ const tests = {
     assert.ok(dead[3] < 400 && dead[2] > 1000, dead);
     near(temps({ ...o, deadL: 3 }).egt[3], both[3], 'on both mags nothing changes');
   },
+  'a cylinder with both plugs dead runs rough on both magnetos; one bad plug does not'() {
+    const s = sim(); s.go(1, { rpm: 1800, fa: 0.078 });
+    s.foul().L[2] = 1; assert.ok(s.drop('BOTH') < 1);
+    s.foul().R[2] = 1; const one = s.drop('BOTH'); assert.ok(one > 70 && one < 140, `one dead ${one}`);
+    s.foul().L[4] = s.foul().R[4] = 1; const two = s.drop('BOTH'); assert.ok(two > one * 1.6, `two dead ${two}`);
+    s.foul().L.fill(0); s.foul().R.fill(0); assert.ok(s.drop('BOTH') < 1);
+  },
+  'half an hour of cold rich idle: fails the mag check, but no cylinder is dead'() {
+    let dead = 0;
+    for (let k = 0; k < 12; k++) {
+      const s = sim(); s.vars['ENG CYLINDER HEAD TEMPERATURE:1'] = 60; s.api().speed = 10;
+      s.go(180, { rpm: 700, fa: 0.089 });
+      const e = s.foul(); if (e.L.some((l, c) => Math.min(l, e.R[c]) >= 1)) dead++;
+      assert.ok(Math.max(...e.L, ...e.R) > 0.7);
+    }
+    assert.ok(dead <= 2, `${dead} of 12`);
+  },
   'CHT takes minutes to warm up at idle and much less in a climb'() {
     const warm = (o, sec) => { const h = rig(o, false); h.run(sec); return h.f('CHT')[0]; };
     const idle = { mp: 12, rpm: 600, fa: 0.093, oat: 59 }, climb = { mp: 29, rpm: 2700, fa: 0.093, ias: 100, oat: 59 };

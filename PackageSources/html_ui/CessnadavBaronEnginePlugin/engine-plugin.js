@@ -1,9 +1,9 @@
 /**
  * Engine plugin for the G1000 NXi: Baron G58 "Enhanced" variant, MSFS 2024.
  *
- * BUILD 6: priming, flooding and vapor lock, EGT and CHT for each cylinder, and spark plug fouling. Plugs foul at low RPM with a rich mixture. With one magneto off,
+ * BUILD 7: priming, flooding and vapor lock, EGT and CHT for each cylinder, and spark plug fouling. Plugs foul at low RPM with a rich mixture. With one magneto off,
  * a fouled plug makes its cylinder miss, at random: rough running and a bigger mag drop. With
- * both on there is no effect. Running lean at about 1500 RPM burns it off.
+ * both on, only a cylinder with two bad plugs misses. Running lean at about 1500 RPM burns it off.
  * EGT and CHT: see the THERMAL table. The gauges read our L:vars; the sim's own values don't change.
  *
  * The MFD copy does all the work. It only READS the magnetos: a yoke with a magneto switch
@@ -47,7 +47,8 @@
         minutes: 18,                // rate 1: minutes for a typical lower plug to go from clean to dead
         coldBelow: 60, warmAbove: 120, cold: 1.5,   // cold engine (CHT, deg C) fouls this many times faster
         pace: 0.3,                  // overall luck, shared by both magnetos. Redrawn with the plug rates
-        upper: 0.5,                 // upper plugs foul at this fraction of that
+        upper: 0.15,                // upper plugs foul at this fraction of that. Hardly changes the mag check, but makes a
+                                    // cylinder with both plugs dead rare: about an hour of cold, full-rich idle
         spread: 0.4,                // how uneven the plugs are. Redrawn each time they start from clean
         missFrom: 0.4,              // no misfires below this level, then rising evenly to always at 1
         burnRpm: 1400,              // burns off above this RPM...
@@ -124,7 +125,7 @@
     var LV_GAUGES_MFD = 'L:CNAV_ENG_GAUGES_MFD';    // EGT and CHT values redirected on the MFD
     var LV_GAUGES_PFD = 'L:CNAV_ENG_GAUGES_PFD';    // EGT and CHT values redirected on the PFD
     var LV_UNMATCHED = 'L:CNAV_ENG_UNMATCHED';      // 1: a gauge isn't showing the sim's value in C, F or R
-    var BUILD = 6;
+    var BUILD = 7;
 
     // Hottest cylinder: L:CNAV_ENG_CHT_C_1. One cylinder: L:CNAV_ENG_CHT_C_1_4 (engine 1, cylinder 4).
     function lvTemp(kind, engine, cylinder) {
@@ -367,14 +368,16 @@
                 }
                 var left = !!get('RECIP ENG LEFT MAGNETO:' + e, 'bool');
                 var right = !!get('RECIP ENG RIGHT MAGNETO:' + e, 'bool');
-                if (left === right) { en.carry = 0; continue; }
-                var plugs = left ? en.L : en.R;
+                if (!left && !right) { en.carry = 0; continue; }
+                // A cylinder misses when none of its live plugs lights it. With both magnetos on that takes two bad plugs.
+                var chance = en.L.map(function (l, c) { return (left ? missChance(l) : 1) * (right ? missChance(en.R[c]) : 1); });
+                if (!(Math.max.apply(null, chance) > 0)) { en.carry = 0; continue; }
                 // Four stroke: each cylinder fires every other turn.
                 en.carry += rpm / 120 * aircraft.cylinders * dt;
                 var misses = 0;
                 while (en.carry >= 1) {
                     en.carry--;
-                    if (Math.random() < missChance(plugs[Math.floor(Math.random() * 6)])) misses++;
+                    if (Math.random() < chance[Math.floor(Math.random() * 6)]) misses++;
                 }
                 if (misses) {
                     en.missed += misses;

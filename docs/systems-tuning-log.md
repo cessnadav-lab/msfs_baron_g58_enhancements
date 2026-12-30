@@ -20,6 +20,7 @@ One row per change, newest at the bottom. "Old" is the inherited stock value unl
 | S-EP4 | 2026-12-30 | engine plugin build 4 | hold-off, fuel flow gauge, MFD readout | — | Start card A to E | Second fuel shutoff command; pump flow shown for a stopped engine; temporary readout, since the debugger crashes the sim | Verdicts right, but both engines started | |
 | S-EP5 | 2026-12-30 | engine plugin build 5 | START.method | valve → rpm | Start card A to E | The G58 ignores the fuel valve commands. RPM held at 200 while cranking, then a coast-down | PASS (stutters when the sim releases the starter) | yes |
 | S-EP6 | 2026-12-30 | engine plugin build 6 | fouling | — | No fouling while a start is held off | Left engine showed three dead cylinders on the EGT bars after build 5; fuel/air reading now limited to 0.15, readout shows plugs and the highest reading | | |
+| S-EP7 | 2026-12-30 | engine plugin build 7 | fouling | upper plugs 0.5 → 0.15; both plugs dead: no effect → rough on both magnetos | Dead cylinders are rare, and you feel them | Mag check timing barely changes (median 7 min cold, full rich, 700 RPM); a dead cylinder goes from about 17 to 56 min | | |
 
 ## Test profiles
 
