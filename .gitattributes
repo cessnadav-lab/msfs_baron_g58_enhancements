@@ -3,5 +3,7 @@
 *.xml text
 *.md text
 *.py text eol=lf
+*.js text eol=lf
+*.mjs text eol=lf
 *.png binary
 *.jpg binary

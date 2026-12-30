@@ -9,6 +9,7 @@ One row per change, newest at the bottom. "Old" is the inherited stock value unl
 | # | Date | File / section | Parameter | Old → New | Target (ref ID) | Reason (expected effect) | In-sim result | Keep? |
 |---|---|---|---|---|---|---|---|---|
 | S0 | | engines.cfg / — | (canary) | — | — | Prove the engines.cfg preset layer merges | | remove after |
+| S-EP1 | 2026-12-30 | PackageSources/html_ui (new) | engine plugin build 1 | none → forked from the G36 plugin, build 12 | — | EGT/CHT per cylinder, plug fouling; priming watches only | `docs/engine-plugin.md`, first flight card | |
 
 ## Test profiles
 
