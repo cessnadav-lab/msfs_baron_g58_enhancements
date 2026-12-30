@@ -23,7 +23,7 @@ MFD console first:
 
 | # | Do | Expect | Result |
 |---|---|---|---|
-| 1 | The line above | `[1, "G58", 6, 0]`: build 1, Baron, CHT on the Engine page plus EGT and CHT on the Lean page for two engines, all units recognised. The 6 is an estimate; 0 means nothing was redirected | |
+| 1 | The line above | `[1, "G58", 6, 0]`: build 1, Baron, CHT on the Engine page plus EGT and CHT on the Lean page for two engines, all units recognised. The 6 is an estimate; 0 usually means a G36 package older than 0.2.7 is installed too: its copy took the gauges first. Update it, or check with `window.__CNAV_ENGINE_PLUGIN__` (13 or higher, or undefined) | 2026-12-30: `[1, "G58", 0, 0]`, with G36 0.2.4 (build 12) installed. Repeat after updating it |
 | 2 | Lean page, both engines running | Six different bars per engine, for EGT and CHT | |
 | 3 | Lean the right engine only | Only the right engine's EGT and CHT move | |
 | 4 | `CNAV.temps()` with each cowl flap lever closed, then open | "cooling air" changes for that engine only, and goes up when open | |
