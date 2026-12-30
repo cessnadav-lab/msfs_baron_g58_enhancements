@@ -381,7 +381,7 @@ const tests = {
   'CHT takes minutes to warm up at idle and much less in a climb'() {
     const warm = (o, sec) => { const h = rig(o, false); h.run(sec); return h.f('CHT')[0]; };
     const idle = { mp: 12, rpm: 600, fa: 0.093, oat: 59 }, climb = { mp: 29, rpm: 2700, fa: 0.093, ias: 100, oat: 59 };
-    assert.ok(warm(idle, 60) < 130, warm(idle, 60));
+    assert.ok(warm(idle, 60) > 110 && warm(idle, 60) < 145, warm(idle, 60));
     assert.ok(warm(idle, 600) > 180, warm(idle, 600));
     assert.ok(warm(climb, 300) > 270, warm(climb, 300));
     const o = { mp: 23, rpm: 2500, fa: 0.078, ias: 150, oat: 35, sigma: 0.81 }, h = rig(o);

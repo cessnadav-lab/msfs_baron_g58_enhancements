@@ -6,7 +6,7 @@
   It only ADDS cfg files to stock attachment folders that don't already have them;
   tools/validate.py refuses anything that would shadow a stock file.
 -->
-<AssetPackage Version="0.2.8">
+<AssetPackage Version="0.2.9">
 	<ItemSettings>
 		<ContentType>AIRCRAFT</ContentType>
 		<Title>Baron G58 Enhancements</Title>

@@ -1,7 +1,7 @@
 /**
  * Engine plugin for the G1000 NXi: Baron G58 "Enhanced" variant, MSFS 2024.
  *
- * BUILD 7: priming, flooding and vapor lock, EGT and CHT for each cylinder, and spark plug fouling. Plugs foul at low RPM with a rich mixture. With one magneto off,
+ * BUILD 8: priming, flooding and vapor lock, EGT and CHT for each cylinder, and spark plug fouling. Plugs foul at low RPM with a rich mixture. With one magneto off,
  * a fouled plug makes its cylinder miss, at random: rough running and a bigger mag drop. With
  * both on, only a cylinder with two bad plugs misses. Running lean at about 1500 RPM burns it off.
  * EGT and CHT: see the THERMAL table. The gauges read our L:vars; the sim's own values don't change.
@@ -62,8 +62,9 @@
     var THERMAL = {
         // EGT: a peak that grows with airflow through the engine, less a drop for distance from peak mixture.
         // 36 F (20 C) either side of peak is 0.0615 and 0.0725: from the A36 POH lean and rich cruise fuel flows.
-        // 1520 F peak: Continental's IO-550 test stand chart, at cruise power.
-        egtPeak: 1520, egtPerAir: 130, egtRefAir: 0.65,
+        // 1520 F peak: Continental's IO-550 test stand chart, at cruise power. That's for the hottest cylinder's
+        // probe, which reads 45 F above this base (it peaked at 1565 in David's flight, 2026-12-30).
+        egtPeak: 1475, egtPerAir: 130, egtRefAir: 0.65,
         // Rich side: equilibrium cycle calculation (Cantera). Puts a climb leaned to the Garmin pointer at about
         // 1250 F, the target pilots report for the IO-550.
         egtDrop: [[0.045, 400], [0.050, 250], [0.055, 130], [0.058, 75], [0.062, 30], [0.067, 0],
@@ -80,12 +81,12 @@
         cowlFlaps: 0.65,        // extra cooling air with the flaps fully open
         // Time constant in cruise. Longer when there's less airflow, but no longer than chtSecondsMax
         // while running, so the engine still warms up on the ground in reasonable time.
-        chtSeconds: 240, chtSecondsMax: 360,
+        chtSeconds: 240, chtSecondsMax: 240,
         // Two parts: the probe sits near the combustion chamber and follows a change of power or mixture in
         // chtFastSeconds; the fins and barrel behind it take chtSeconds. A change of cooling air only reaches the
-        // probe through them, so it's always slow. chtInner: how far the probe runs ahead of the fins (about 120 F
-        // at full power). Tuned to David's climb of 2026-12-30. It doesn't change where the temperature settles.
-        chtInner: 0.35, chtFastSeconds: 30
+        // probe through them, so it's always slow. chtInner: how far the probe runs ahead of the fins (about 200 F
+        // at full power). 0.35 until build 7: warmed up too slowly with power in the Baron (David, 2026-12-30). It doesn't change where the temperature settles.
+        chtInner: 0.6, chtFastSeconds: 30
     };
 
     // Priming. Fuel in the cylinders is counted in seconds of priming at full rich, full throttle, pump on HI.
@@ -125,7 +126,7 @@
     var LV_GAUGES_MFD = 'L:CNAV_ENG_GAUGES_MFD';    // EGT and CHT values redirected on the MFD
     var LV_GAUGES_PFD = 'L:CNAV_ENG_GAUGES_PFD';    // EGT and CHT values redirected on the PFD
     var LV_UNMATCHED = 'L:CNAV_ENG_UNMATCHED';      // 1: a gauge isn't showing the sim's value in C, F or R
-    var BUILD = 7;
+    var BUILD = 8;
 
     // Hottest cylinder: L:CNAV_ENG_CHT_C_1. One cylinder: L:CNAV_ENG_CHT_C_1_4 (engine 1, cylinder 4).
     function lvTemp(kind, engine, cylinder) {

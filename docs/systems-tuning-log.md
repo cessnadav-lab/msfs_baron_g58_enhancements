@@ -21,6 +21,7 @@ One row per change, newest at the bottom. "Old" is the inherited stock value unl
 | S-EP5 | 2026-12-30 | engine plugin build 5 | START.method | valve → rpm | Start card A to E | The G58 ignores the fuel valve commands. RPM held at 200 while cranking, then a coast-down | PASS (stutters when the sim releases the starter) | yes |
 | S-EP6 | 2026-12-30 | engine plugin build 6 | fouling | — | No fouling while a start is held off | Left engine showed three dead cylinders on the EGT bars after build 5; fuel/air reading now limited to 0.15, readout shows plugs and the highest reading | | |
 | S-EP7 | 2026-12-30 | engine plugin build 7 | fouling | upper plugs 0.5 → 0.15; both plugs dead: no effect → rough on both magnetos | Dead cylinders are rare, and you feel them | Mag check timing barely changes (median 7 min cold, full rich, 700 RPM); a dead cylinder goes from about 17 to 56 min | | |
+| S-EP8 | 2026-12-30 | engine plugin build 8 | THERMAL | chtInner 0.35 → 0.6, chtSecondsMax 360 → 240, egtPeak 1520 → 1475 | CHT follows power faster; hottest EGT peaks at 1520 F | David: CHT heats too slowly, EGT peaks at 1565 F. Model: taxi 200 F after 2.5 min (was 4.5), a minute into takeoff 389 F (was 339). Settled temperatures and cowl flap response unchanged. Next if climb and cruise still read low: k 0.445 → 0.50 (+27 F both) | | |
 
 ## Test profiles
 
