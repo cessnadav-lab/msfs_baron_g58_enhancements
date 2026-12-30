@@ -92,21 +92,26 @@ function rig(o, warm = true) {
   return h;
 }
 /** A stopped G36 and a crude engine: it catches after 1 s of cranking with mixture, spark and an open fuel valve. */
-function starter({ method = 'valve', cht: c, oat = 20, running = 0 } = {}) {
+function starter({ method = 'valve', cht: c, oat = 20, running = 0, toggles = true } = {}) {
   const v = { TITLE: 'Beechcraft Baron G58 Enhanced', 'AMBIENT TEMPERATURE': oat, 'SIM ON GROUND': 1, 'GENERAL ENG FUEL VALVE:1': 1,
     'GENERAL ENG COMBUSTION:1': running, 'GENERAL ENG RPM:1': running ? 900 : 0, 'RECIP ENG LEFT MAGNETO:1': 1, 'RECIP ENG RIGHT MAGNETO:1': 1 };
   const clock = { ms: 1e12 }, d = display('mfd', v, clock, {});
   const set = d.w.SimVar.SetSimVarValue;
   d.w.SimVar.SetSimVarValue = (n, u, x) => {
     if (n === 'GENERAL ENG COMBUSTION EX1:1') v['GENERAL ENG COMBUSTION:1'] = x;
-    else if (n === 'K:TOGGLE_FUEL_VALVE_ENG1') v['GENERAL ENG FUEL VALVE:1'] ^= 1;
+    else if (n === 'K:TOGGLE_FUEL_VALVE_ENG1') { if (toggles) v['GENERAL ENG FUEL VALVE:1'] ^= 1; }
+    else if (n === 'K:SHUTOFF_VALVE_OFF' && x === 1) v.shut = 1;
+    else if (n === 'K:SHUTOFF_VALVE_ON' && x === 1) v.shut = 0;
     else if (n === 'GENERAL ENG PCT MAX RPM:1') v['GENERAL ENG RPM:1'] = x * 27;
     else set(n, u, x);
   };
+  const made = { n: 0, last: null };
+  d.w.document.body = { appendChild() {} };
+  d.w.document.createElement = () => { made.n++; return made.last = { style: {} }; };
   run(d);
   const start = d.w.CNAV.starting; d.w.CNAV.start.method = method;
   const s = {
-    vars: v, en: () => start.engines[0], cht: c, sw: 0, power: true, setWarm: c => { d.w.CNAV.start.warmC = c; },
+    vars: v, en: () => start.engines[0], cht: c, sw: 0, power: true, box: () => made, setWarm: c => { d.w.CNAV.start.warmC = c; },
     go(sec, { pump = 0, mix = 0, thr = 0, crank = 0 }, dt = 0.05) {
       Object.assign(v, { 'B:FUEL_Pump_1': pump ? s.sw : 2, 'GENERAL ENG FUEL PRESSURE:1': pump && s.power ? 25 : 0, 'GENERAL ENG MIXTURE LEVER POSITION:1': mix, 'GENERAL ENG THROTTLE LEVER POSITION:1': thr, 'GENERAL ENG STARTER ACTIVE:1': crank });
       dt = Math.min(dt, 0.5); let cranked = 0;
@@ -116,7 +121,7 @@ function starter({ method = 'valve', cht: c, oat = 20, running = 0 } = {}) {
         d.w.CNAV.thermalModel.engines()[0].cht.fill(F(f));
         if (crank) cranked += dt;
         if (crank && cranked > 1 && mix > 10 && v['GENERAL ENG FUEL VALVE:1']) v['GENERAL ENG COMBUSTION:1'] = 1;
-        if (!v['GENERAL ENG FUEL VALVE:1'] || mix === 0) v['GENERAL ENG COMBUSTION:1'] = 0;
+        if (!v['GENERAL ENG FUEL VALVE:1'] || v.shut || mix === 0) v['GENERAL ENG COMBUSTION:1'] = 0;
         const to = v['GENERAL ENG COMBUSTION:1'] ? 900 : crank ? 180 : 0;
         v['GENERAL ENG RPM:1'] += (to - v['GENERAL ENG RPM:1']) * Math.min(dt / 0.3, 1);
         start.tick();
@@ -181,6 +186,31 @@ const tests = {
     const again = starter(); again.tryStart(); again.go(3, { pump: 1, mix: 100, thr: 100 }); assert.equal(again.tryStart(), true);
     const d = display('mfd', { TITLE: 'Beechcraft Baron G58 Enhanced' }, { ms: 1e12 }, {});
     run(d); assert.equal(d.w.CNAV.start.method, 'valve');
+  },
+  'fuel valve toggle ignored by the sim: the shutoff command holds the start, and the fuel comes back'() {
+    const s = starter({ toggles: false });
+    assert.equal(s.tryStart(), false); assert.equal(s.en().how, 'shutoff'); s.go(5, {}); assert.equal(s.vars.shut, 0);
+    s.go(3, { pump: 1, mix: 100, thr: 100 }); assert.equal(s.tryStart(), true); assert.equal(s.vars.shut, 0);
+  },
+  'fuel flow gauge: shows the pump filling a stopped engine, otherwise the sim value'() {
+    const s = starter(); const P = 'L:CNAV_ENG_PRIME_GPH_1';
+    s.go(1, { pump: 1, mix: 100, thr: 100 }); near(s.vars[P], 16.8);
+    s.go(1, { pump: 1, mix: 0, thr: 100 }); near(s.vars[P], 0);
+    s.go(2, { pump: 1, mix: 100, thr: 100 }); assert.ok(s.tryStart()); near(s.vars[P], 0);
+    const v = { TITLE: 'Beechcraft Baron G58 Enhanced', flow: 0 }, clock = { ms: 1e12 }, L = { getValueAsNumber: () => v.flow };
+    const gc = { leanPage: [gauge('Piston_FuelFlow', 'FFLOW GPH', L, L), gauge('Piston_FuelGauge', 'FUEL QTY', L, L)] };
+    const d = display('mfd', v, clock, gc); run(d);
+    const c = gc.leanPage[0].configuration; v['L:CNAV_ENG_BEAT'] = clock.ms / 1000; v['L:CNAV_ENG_PRIME_GPH_2'] = 5;
+    near(c.value1.getValueAsNumber(), 0); near(c.value2.getValueAsNumber(), 5);
+    v.flow = 14; near(c.value2.getValueAsNumber(), 14);
+    assert.equal(gc.leanPage[1].configuration.value1, L);
+  },
+  'readout on the MFD: appears with the pump on, names the state, goes away'() {
+    const s = starter({ html: true }); const el = s.box();
+    s.go(1, {}); assert.equal(el.n, 0);
+    s.go(1, { pump: 1, mix: 100, thr: 100 }); assert.match(el.last.textContent, /ENG 1  needs prime  fuel 0\.\d \(2\.0 to 6\.0\).*pump HI/);
+    s.go(3, { mix: 100, thr: 10, crank: 1 }); assert.match(el.last.textContent, /HOLDING \(toggle\)/);
+    s.go(40, {}); assert.equal(el.last.style.display, 'none');
   },
   'both packages installed: only the copy for this airplane touches anything'() {
     const store = {}, vars = { TITLE: 'Beechcraft Baron G58 Enhanced', 'ENG CYLINDER HEAD TEMPERATURE:1': 90 }, clock = { ms: 1e12 };

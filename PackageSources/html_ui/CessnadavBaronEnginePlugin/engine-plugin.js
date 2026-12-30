@@ -1,7 +1,7 @@
 /**
  * Engine plugin for the G1000 NXi: Baron G58 "Enhanced" variant, MSFS 2024.
  *
- * BUILD 3: priming, flooding and vapor lock, EGT and CHT for each cylinder, and spark plug fouling. Plugs foul at low RPM with a rich mixture. With one magneto off,
+ * BUILD 4: priming, flooding and vapor lock, EGT and CHT for each cylinder, and spark plug fouling. Plugs foul at low RPM with a rich mixture. With one magneto off,
  * a fouled plug makes its cylinder miss, at random: rough running and a bigger mag drop. With
  * both on there is no effect. Running lean at about 1500 RPM burns it off.
  * EGT and CHT: see the THERMAL table. The gauges read our L:vars; the sim's own values don't change.
@@ -96,6 +96,8 @@
         needCold: 2, coldC: 20,     // fuel needed at this head temperature...
         warmC: 70,                  // ...falling to none here, and rising below coldC at the same rate
         span: 4,                    // flooded above the need plus this
+        show: true,                 // TEST BUILD: a readout on the MFD while the pump runs or the engine cranks
+        primeGph: 16.8,             // shown on the fuel flow gauge: pump HI, full rich, full throttle (the G36's, 2026-12-30)
         log: false,                 // print a line every second while the pump runs or the engine cranks
         lowPump: 0.16,              // LO flow compared with HI. Guess
         idleFlow: 0.1,              // share of full flow that gets past a closed throttle
@@ -114,11 +116,12 @@
     var STALE_S = 5;        // no heartbeat for this long: gauges go back to the sim's own CHT
 
     var LV_ALIVE = 'L:CNAV_ENG_ALIVE';      // plugin build number, set by the MFD
+    var LV_PRIME = 'L:CNAV_ENG_PRIME_GPH_';         // + engine: fuel flow from the electric pump into a stopped engine
     var LV_BEAT = 'L:CNAV_ENG_BEAT';        // wall clock seconds of the last MFD write
     var LV_GAUGES_MFD = 'L:CNAV_ENG_GAUGES_MFD';    // EGT and CHT values redirected on the MFD
     var LV_GAUGES_PFD = 'L:CNAV_ENG_GAUGES_PFD';    // EGT and CHT values redirected on the PFD
     var LV_UNMATCHED = 'L:CNAV_ENG_UNMATCHED';      // 1: a gauge isn't showing the sim's value in C, F or R
-    var BUILD = 3;
+    var BUILD = 4;
 
     // Hottest cylinder: L:CNAV_ENG_CHT_C_1. One cylinder: L:CNAV_ENG_CHT_C_1_4 (engine 1, cylinder 4).
     function lvTemp(kind, engine, cylinder) {
@@ -421,7 +424,7 @@
 
     function createStarting(aircraft, fouling, thermal) {
         var engines = [], last = nowS();
-        for (var i = 0; i < aircraft.engines; i++) engines.push({ busy: false, fuel: 0, vapor: 0, running: null, held: false, valveOurs: false, valveSent: 0 });
+        for (var i = 0; i < aircraft.engines; i++) engines.push({ busy: false, fuel: 0, vapor: 0, running: null, held: false, valveOurs: false, valveSent: 0, tries: 0, shut: false, how: '-', gph: null });
 
         function verdict(en, chtC) {
             var r = primeRange(chtC);
@@ -443,22 +446,41 @@
         }
 
         /**
-         * Holds off a start by shutting the engine's fuel valve. The event is a toggle and takes a moment, so
-         * check the valve and send it again if it isn't where we want it. Never touches a valve we didn't shut.
+         * Holds off a start by shutting the engine's fuel. Never touches a valve we didn't shut.
+         * TEST BUILD: two commands are tried, because the fuel valve toggle did nothing in the G58 (2026-12-30).
+         * First the toggle, twice at most (so it can't end up shut if the readback is wrong), then the
+         * shutoff valve command, which names the engine. The readout shows which one was used. Keep only
+         * the one that works.
          */
         function hold(e, on) {
             var en = engines[e - 1], now = nowS();
             en.held = on;
-            if (!on && !en.valveOurs) return;
+            if (!on) {
+                en.tries = 0;
+                if (en.shut) { SimVar.SetSimVarValue('K:SHUTOFF_VALVE_ON', 'number', e); en.shut = false; }
+                if (!en.valveOurs) return;
+            }
             var open = !!get('GENERAL ENG FUEL VALVE:' + e, 'bool');
             if (open !== on) {      // already where we want it
                 if (!on) en.valveOurs = false;
                 return;
             }
             if (now - en.valveSent < 0.5) return;
-            SimVar.SetSimVarValue('K:TOGGLE_FUEL_VALVE_ENG' + e, 'number', 0);
             en.valveSent = now;
-            if (on) en.valveOurs = true;
+            if (!on || en.tries < 2) {
+                SimVar.SetSimVarValue('K:TOGGLE_FUEL_VALVE_ENG' + e, 'number', 0);
+                if (on) { en.valveOurs = true; en.tries++; en.how = 'toggle'; }
+            } else {
+                SimVar.SetSimVarValue('K:SHUTOFF_VALVE_OFF', 'number', e);
+                en.shut = true; en.how = 'shutoff';
+            }
+        }
+
+        /** What the fuel flow gauge shows for a stopped engine: see flowLogic. */
+        function primeFlow(e, gph) {
+            var en = engines[e - 1];
+            gph = Math.round(gph * 10) / 10;
+            if (gph !== en.gph) { en.gph = gph; set(LV_PRIME + e, gph); }
         }
 
         function step(e, dt) {
@@ -467,12 +489,13 @@
             var chtC = thermal.average(e);
             // Loading in with the engine running, or restarting in the air: never interfere.
             if (en.running === null) en.running = burning;
-            if (!get('SIM ON GROUND', 'bool')) { en.running = burning; en.fuel = 0; hold(e, false); return; }
+            if (!get('SIM ON GROUND', 'bool')) { en.running = burning; en.fuel = 0; hold(e, false); primeFlow(e, 0); return; }
             if (en.running) {
                 en.busy = false;
                 if (!burning) en.running = false;
                 en.fuel = 0; en.vapor = 0;
                 hold(e, false);
+                primeFlow(e, 0);
                 return;
             }
             var mix = clamp01(get('GENERAL ENG MIXTURE LEVER POSITION:' + e, 'percent') / 100);
@@ -480,6 +503,7 @@
             var open = s.idleFlow + (1 - s.idleFlow) * thr;
             var pump = pumpFlow(e);
             var cranking = rpm > 50;
+            primeFlow(e, s.primeGph * pump * mix * open);
             en.busy = pump > 0 || cranking;
             // Vapor: heat soak after shutdown, purged by the pump, which sends fuel back to the tank at cutoff.
             if (chtC > s.vaporAboveC && pump < 1) en.vapor += dt / (s.vaporMinutes * 60);
@@ -502,6 +526,34 @@
             if (!blocked && burning && rpm > 400) en.running = true;
         }
 
+        /** One line per engine at the bottom of the MFD, and for 20 s after. No console needed. */
+        var box = null, showUntil = 0, lastShow = 0;
+        function show(now) {
+            if (now - lastShow < 0.25) return;
+            lastShow = now;
+            if (engines.some(function (en) { return en.busy; })) showUntil = now + 20;
+            var on = START.show && now < showUntil;
+            if (!box) {
+                if (!on) return;
+                box = document.createElement('div');
+                box.style.cssText = 'position:absolute;left:180px;bottom:70px;z-index:9999;padding:6px 10px;background:#000;'
+                    + 'color:#0f0;border:1px solid #0f0;font-size:14px;line-height:19px;white-space:pre;';
+                document.body.appendChild(box);
+            }
+            box.style.display = on ? 'block' : 'none';
+            if (!on) return;
+            var lines = engines.map(function (en, i) {
+                var e = i + 1, chtC = thermal.average(e), r = primeRange(chtC), pump = pumpFlow(e);
+                return 'ENG ' + e + '  ' + (en.running ? 'running' : verdict(en, chtC)) + (en.held ? '  HOLDING (' + en.how + ')' : '')
+                    + '  fuel ' + en.fuel.toFixed(1) + ' (' + r.need.toFixed(1) + ' to ' + r.flood.toFixed(1) + ')  CHT ' + Math.round(chtC)
+                    + ' C  pump ' + (pump === 0 ? 'off' : pump === 1 ? 'HI' : 'LO') + '  psi ' + Math.round(get('GENERAL ENG FUEL PRESSURE:' + e, 'psi'))
+                    + '  valve ' + get('GENERAL ENG FUEL VALVE:' + e, 'bool');
+            });
+            var valves = [];
+            for (var n = 1; n <= 10; n++) valves.push(get('FUELSYSTEM VALVE OPEN:' + n, 'percent over 100').toFixed(0));
+            box.textContent = lines.join('\n') + '\nfuel system valves 1-10: ' + valves.join(' ') + '   (build ' + BUILD + ')';
+        }
+
         var lastLog = 0;
         var api = {
             engines: engines,
@@ -510,6 +562,7 @@
                 last = now;
                 if (fouling.paused(now)) return;
                 for (var e = 1; e <= aircraft.engines; e++) step(e, dt);
+                try { show(now); } catch (err) { START.show = false; }
                 if (START.log && now - lastLog >= 1 && engines.some(function (en) { return en.busy; })) { lastLog = now; api.print(); }
             },
             print: function () {
@@ -609,6 +662,31 @@
         };
     }
 
+    /**
+     * Fuel flow gauge: adds the flow from the electric pump into a stopped engine, which the POH start
+     * procedure watches. The sim's volumetric flow is engine air x mixture, so it's 0 without RPM.
+     */
+    function flowLogic(stock, engine) {
+        var out = {
+            __cnavFlow: true,
+            getValueAsNumber: function (context) {
+                var v = Number(stock.getValueAsNumber(context));
+                try {
+                    if (!(Math.abs(nowS() - get(LV_BEAT, 'number')) < STALE_S)) return v;
+                    var ours = get(LV_PRIME + engine, 'number');
+                    return ours > v ? ours : v;
+                } catch (e) { return v; }
+            },
+            getValue: function (context) { return out.getValueAsNumber(context); },
+            getValueAsString: function (context) { return String(out.getValueAsNumber(context)); }
+        };
+        return out;
+    }
+
+    function isFuelFlow(cfg) {
+        return /fuel_?flow/i.test(String(cfg.id || '')) || /\bF(UEL )?FLOW\b/i.test(String(cfg.title || ''));
+    }
+
     function gaugeKind(cfg) {
         var id = String(cfg.id || ''), title = String(cfg.title || '');
         if (/cht|cylinder_?head/i.test(id) || /\bCHT\b/i.test(title)) return 'CHT';
@@ -623,6 +701,13 @@
             var cfg = spec && (spec.configuration || spec);     // columns in a group are bare
             if (!cfg) return;
             n += redirect(cfg.columns, aircraft) + redirect(cfg.gauges, aircraft);
+            if (isFuelFlow(cfg)) {
+                for (var f = 1; f <= aircraft.engines; f++) {
+                    var v = cfg['value' + f];
+                    if (v && !v.__cnavFlow) cfg['value' + f] = flowLogic(v, f);
+                }
+                return;
+            }
             var kind = gaugeKind(cfg);
             if (!kind) return;
             // The G1000 plugin labels the G36's CHT pointer "1". It shows the hottest cylinder.
