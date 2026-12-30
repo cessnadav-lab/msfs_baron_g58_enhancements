@@ -6,7 +6,7 @@ Forked on 2026-12-30 from the G36 plugin (`msfs_bonanza_g36_enhancements`, build
 
 **Status: build 4 (test build).**
 
-** First tests in the Baron 2026-12-30: gauges, temperatures and fouling work.** Tuning is still the G36's.
+First tests in the Baron, 2026-12-30: gauges, temperatures and fouling work. Tuning is still the G36's.
 
 - One copy of the file handles both engines. Each keeps its own temperatures, 12 plugs, prime and vapor.
 - The MFD calculates; the PFD only shows. If the MFD's numbers stop for 5 seconds, the gauges go back to the sim's own.
