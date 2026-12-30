@@ -20,8 +20,7 @@ with what you flew and what the real airplane does) is just as useful.
    that change go in; everything else comes from the stock aircraft.
 3. **Check and build** (Python 3.10+, nothing to install):
    ```bash
-   python tools/validate.py
-   python tools/build_package.py
+   python tools/build.py --install
    ```
 4. **Test in MSFS 2024.** Either open `msfs_baron_g58_enhancements.xml` in Dev Mode and **Build and Mount**, or copy
    `dist/package/cessnadav-aircraft-baron-g58-enhanced/` into your Community folder and restart the sim. Fly **"Beechcraft Baron G58 Enhanced"** and the

@@ -40,6 +40,8 @@ docs/tuning-log.md              flight model changes + canary #0c + pitch test p
 docs/systems-tuning-log.md      systems changes + test profiles
 docs/msfs2024-modding-notes.md  mechanism history, gotchas, open questions
 tools/validate.py               lint: only our preset (or a new common/panel.<name>/), never stock paths
+PackageSources/html_ui/         engine plugin (docs/engine-plugin.md); tests/ holds its tests
+tools/build.py                  build and install, one command
 tools/build_package.py          Community package + release zip without Dev Mode (CI uses it)
 ```
 
@@ -47,13 +49,22 @@ tools/build_package.py          Community package + release zip without Dev Mode
 
 1. Edit the cfg files under `PackageSources/.../presets/cessnadav/baron_g58_enhanced/config/` in VS Code, or live in Dev Mode's SimObject Editor (Live Edition: save resyncs the sim and writes the repo file; some engine values need a flight restart).
 2. Run `python tools/validate.py`.
-3. In MSFS 2024 Dev Mode, choose **File > Open Project...** and pick `msfs_baron_g58_enhancements.xml`. In the Project Editor, right-click the package and choose **Build and Mount** (from the main menu, not in flight).
+3. `python tools/build.py --install`, then restart the sim.
 4. Fly **Beechcraft Baron G58 Enhanced** and the stock **Beechcraft Baron G58** in the same session (no unmounting needed).
 5. Log the result, then commit one logical change per commit.
 
-## Build without Dev Mode
+## Build and install
 
-`python tools/build_package.py` writes `dist/package/cessnadav-aircraft-baron-g58-enhanced/` (drop it into Community) and a release zip. It matches a Dev Mode build byte for byte; CI uses it for every release.
+```
+python tools/build.py --install
+```
+
+Checks the cfgs, runs the engine plugin tests (skipped if Node.js isn't installed), builds `dist/package/cessnadav-aircraft-baron-g58-enhanced/`, and puts it in the Community folder. Restart the sim afterwards.
+
+- It finds Community from the sim's `UserCfg.opt`. For another folder: `--community PATH`.
+- It replaces only folders whose `manifest.json` says creator `cessnadav-lab`.
+- **Don't Build and Mount in Dev Mode while the package is in Community:** the sim would have the mod twice.
+- Packaging itself is `tools/build_package.py`, which also makes the release zip; CI uses it for every release.
 
 ## Areas
 
@@ -61,6 +72,7 @@ tools/build_package.py          Community package + release zip without Dev Mode
 |---|---|
 | Flight model | our preset's `flight_model.cfg` (including contact points, `[FLAPS.N]`), **except** `[FUEL]` / `[FUEL_SYSTEM]` |
 | Systems | our preset's `engines.cfg`, `systems.cfg`, and `[FUEL]` / `[FUEL_SYSTEM]` in `flight_model.cfg` (see `docs/systems-notes.md`) |
+| Engine plugin | `PackageSources/html_ui/`, `tests/` (see `docs/engine-plugin.md`) |
 | Shared | package definition, `reference/stock-2024/vfs-tree.txt`, `tools/`, README |
 
 

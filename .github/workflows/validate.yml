@@ -27,6 +27,9 @@ jobs:
       - name: Package rules and cfg syntax (tools/validate.py)
         run: python tools/validate.py
 
+      - name: Engine plugin tests
+        run: node tests/engine-plugin.test.mjs
+
       - name: Build the Community package
         run: python tools/build_package.py --check
 

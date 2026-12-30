@@ -14,7 +14,7 @@ The version comes from <AssetPackage Version="..."> in PackageDefinitions/<name>
 single place to bump it. Dates are the last commit time, so a rebuild of the same commit is
 byte-identical.
 
-A Dev Mode "Build and Mount" is still the way to test locally; this is what CI ships.
+To test locally use tools/build.py --install, which runs this and installs the result; this is what CI ships.
 """
 import json
 import os
@@ -102,10 +102,13 @@ def build():
             files.append(target)
 
     date = commit_filetime()
-    content = [{"path": f.relative_to(out).as_posix().lower(), "size": f.stat().st_size, "date": date}
-               for f in files]
-    content.sort(key=lambda e: e["path"])
-    paths = [e["path"] for e in content]
+    # Lower case like the builder's, except html_ui: that's how the engine plugin was tested on the G36.
+    def layout_path(f):
+        p = f.relative_to(out).as_posix()
+        return p if p.startswith("html_ui/") else p.lower()
+    content = [{"path": layout_path(f), "size": f.stat().st_size, "date": date} for f in files]
+    content.sort(key=lambda e: e["path"].lower())
+    paths = [e["path"].lower() for e in content]
     if len(set(paths)) != len(paths):
         fail("two files map to the same package path (paths are case-insensitive in the sim)")
     (out / "layout.json").write_bytes(json.dumps({"content": content}, indent=2).encode("utf-8"))

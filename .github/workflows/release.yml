@@ -25,6 +25,9 @@ jobs:
       - name: Package rules and cfg syntax (tools/validate.py)
         run: python tools/validate.py
 
+      - name: Engine plugin tests
+        run: node tests/engine-plugin.test.mjs
+
       - name: Build the Community package (tag must match the PackageDefinitions version)
         env:
           RELEASE_TAG: ${{ github.ref_name }}
