@@ -31,7 +31,7 @@ MFD console:
 | 2 | Lean page, both engines running | Six different bars per engine, for EGT and CHT | PASS 2026-12-30 |
 | 3 | Lean the right engine only | Only the right engine's EGT and CHT move | PASS 2026-12-30 |
 | 4 | `CNAV.temps()` with each cowl flap lever closed, then open | "cooling air" changes for that engine only, and goes up when open | PASS 2026-12-30: cooling air 0.21 closed, 0.34 open, right engine each time |
-| 5 | Mag check at 1700 RPM, clean plugs | Note the drop on each engine and each magneto. Target 100 to 120. Too small: `single_magneto_efficiency` (G36: 0.945) | 2026-12-30: 1700 to 1670 on both, too small. 0.945 set in package 0.2.2; repeat |
+| 5 | Mag check at 1700 RPM, clean plugs | Note the drop on each engine and each magneto. Target 100 to 120. Too small: `single_magneto_efficiency` (G36: 0.945) | 2026-12-30: 1700 to 1670 on both, too small. 0.945: about 70 per side. 0.92 set in package 0.2.4; repeat |
 | 6 | `CNAV.setFoul(1, 'L')`, mag check, then `CNAV.clean()` | Both engines run rough on the left magneto only (setFoul fouls both engines) | PASS 2026-12-30 |
 | 7 | Engines off, `CNAV.fuel()` with each fuel pump switch at OFF, LO and HI | The `pump ... (B n)` part follows the right switch: G36 is 0 HI, 1 LO, 2 OFF. If B never changes, the switch has another name | PASS 2026-12-30: 0 HI, 1 LO, 2 OFF, right engine each time. But the plugin read the pump as off: fixed in build 2, repeat |
 | 8 | Same, moving each mixture and throttle | The right engine's numbers move | PASS 2026-12-30 |
