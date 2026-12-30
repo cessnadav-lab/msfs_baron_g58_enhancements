@@ -14,10 +14,11 @@ One row per change, newest at the bottom. "Old" is the inherited stock value unl
 | S2 | 2026-12-30 | engines.cfg [PISTON_ENGINE] | single_magneto_efficiency | unset (stock) → 0.945 | Mag drop 100 to 120 RPM at 1700 | Stock drop 30 RPM on both engines, clean plugs. The G36 gives about 110 with 0.945; the Baron may respond less. Too small: lower it | About 70 RPM per side | no |
 | S2a | 2026-12-30 | engines.cfg [PISTON_ENGINE] | single_magneto_efficiency | 0.945 → 0.92 | Mag drop 100 to 120 RPM at 1700 | Fitted to 30 RPM (stock, assumed 0.97) and 70 RPM (0.945): predicts 100 to 125 | 100 RPM per side | yes, trimmed below |
 | S2b | 2026-12-30 | engines.cfg [PISTON_ENGINE] | single_magneto_efficiency | 0.92 → 0.915 | Mag drop 100 to 120 RPM at 1700 | David: could go a little further. Predicts about 106 | | |
-| S3 | 2026-12-30 | engines.cfg [DISABLED_CONTROLS] | DisableFuelValveControls | unset (encrypted) → 0 | Fuel valve commands work | The plugin's fuel valve command was ignored; it works in the G36, whose stock file has 0 | | |
+| S3 | 2026-12-30 | engines.cfg [DISABLED_CONTROLS] | DisableFuelValveControls | unset (encrypted) → 0 | Fuel valve commands work | The plugin's fuel valve command was ignored; it works in the G36, whose stock file has 0 | No effect: three-way fuel selectors, no valve. Removed in 0.2.6 | no |
 | S-EP2 | 2026-12-30 | engine plugin build 2 | fuel pump | `GENERAL ENG FUEL PUMP ON` → cockpit switch plus fuel pressure | Priming counts fuel with the pump on | The simvar stays 0 in the G58 with the pump at 25 psi, so priming never counted | | |
 | S-EP3 | 2026-12-30 | engine plugin build 3 | START.method | watch → valve | Cold engine needs a prime | Priming on, so it can be tested without the debugger | start card in `docs/engine-plugin.md` | FAIL: started unprimed and flooded | |
-| S-EP4 | 2026-12-30 | engine plugin build 4 | hold-off, fuel flow gauge, MFD readout | — | Start card A to E | Second fuel shutoff command; pump flow shown for a stopped engine; temporary readout, since the debugger crashes the sim | | |
+| S-EP4 | 2026-12-30 | engine plugin build 4 | hold-off, fuel flow gauge, MFD readout | — | Start card A to E | Second fuel shutoff command; pump flow shown for a stopped engine; temporary readout, since the debugger crashes the sim | Verdicts right, but both engines started | |
+| S-EP5 | 2026-12-30 | engine plugin build 5 | START.method | valve → rpm | Start card A to E | The G58 ignores the fuel valve commands. RPM held at 200 while cranking, then a coast-down | | |
 
 ## Test profiles
 

@@ -1,7 +1,7 @@
 /**
  * Engine plugin for the G1000 NXi: Baron G58 "Enhanced" variant, MSFS 2024.
  *
- * BUILD 4: priming, flooding and vapor lock, EGT and CHT for each cylinder, and spark plug fouling. Plugs foul at low RPM with a rich mixture. With one magneto off,
+ * BUILD 5: priming, flooding and vapor lock, EGT and CHT for each cylinder, and spark plug fouling. Plugs foul at low RPM with a rich mixture. With one magneto off,
  * a fouled plug makes its cylinder miss, at random: rough running and a bigger mag drop. With
  * both on there is no effect. Running lean at about 1500 RPM burns it off.
  * EGT and CHT: see the THERMAL table. The gauges read our L:vars; the sim's own values don't change.
@@ -89,10 +89,12 @@
     // Priming. Fuel in the cylinders is counted in seconds of priming at full rich, full throttle, pump on HI.
     // 2 to 6 s for a cold engine: David, 2026-12-30. The rest are guesses.
     var START = {
-        // How a start is held off: 'valve' shuts the fuel valve while cranking, 'watch' never interferes.
-        // Tried 2026-12-30: GENERAL ENG COMBUSTION EX1 doesn't stop a start, and capping RPM stops the prop dead.
-        // On since build 3 to test it without the console. If the G58's fuel valve misbehaves, set 'watch'.
-        method: 'valve',
+        // How a start is held off: 'rpm' keeps it at cranking speed, 'watch' never interferes.
+        // Tried 2026-12-30: GENERAL ENG COMBUSTION EX1 doesn't stop a start (G36). The fuel valve commands do nothing
+        // here: the G58 has three-way selectors (off, on, crossfeed). An RPM limit that drops to 0 stops the prop
+        // dead, so it coasts down.
+        method: 'rpm',
+        crankRpm: 200, coastSeconds: 0.7,   // the prop takes about 2 s to stop
         needCold: 2, coldC: 20,     // fuel needed at this head temperature...
         warmC: 70,                  // ...falling to none here, and rising below coldC at the same rate
         span: 4,                    // flooded above the need plus this
@@ -121,7 +123,7 @@
     var LV_GAUGES_MFD = 'L:CNAV_ENG_GAUGES_MFD';    // EGT and CHT values redirected on the MFD
     var LV_GAUGES_PFD = 'L:CNAV_ENG_GAUGES_PFD';    // EGT and CHT values redirected on the PFD
     var LV_UNMATCHED = 'L:CNAV_ENG_UNMATCHED';      // 1: a gauge isn't showing the sim's value in C, F or R
-    var BUILD = 4;
+    var BUILD = 5;
 
     // Hottest cylinder: L:CNAV_ENG_CHT_C_1. One cylinder: L:CNAV_ENG_CHT_C_1_4 (engine 1, cylinder 4).
     function lvTemp(kind, engine, cylinder) {
@@ -424,7 +426,7 @@
 
     function createStarting(aircraft, fouling, thermal) {
         var engines = [], last = nowS();
-        for (var i = 0; i < aircraft.engines; i++) engines.push({ busy: false, fuel: 0, vapor: 0, running: null, held: false, valveOurs: false, valveSent: 0, tries: 0, shut: false, how: '-', gph: null });
+        for (var i = 0; i < aircraft.engines; i++) engines.push({ busy: false, fuel: 0, vapor: 0, running: null, held: false, cap: null, gph: null });
 
         function verdict(en, chtC) {
             var r = primeRange(chtC);
@@ -446,33 +448,20 @@
         }
 
         /**
-         * Holds off a start by shutting the engine's fuel. Never touches a valve we didn't shut.
-         * TEST BUILD: two commands are tried, because the fuel valve toggle did nothing in the G58 (2026-12-30).
-         * First the toggle, twice at most (so it can't end up shut if the readback is wrong), then the
-         * shutoff valve command, which names the engine. The readout shows which one was used. Keep only
-         * the one that works.
+         * Holds off a start by keeping the RPM at cranking speed, then letting the prop coast to a stop when the
+         * key is released. The G58 ignores the fuel valve commands that work in the G36 (2026-12-30), and its
+         * RPM does follow this write: the misfires use it too.
+         * Once held, it stays held until the sim's engine stops burning or the starter is used again, so an
+         * engine can't start by itself when the prime is added.
          */
-        function hold(e, on) {
-            var en = engines[e - 1], now = nowS();
+        function hold(e, on, rpm, dt) {
+            var en = engines[e - 1], s = START;
             en.held = on;
-            if (!on) {
-                en.tries = 0;
-                if (en.shut) { SimVar.SetSimVarValue('K:SHUTOFF_VALVE_ON', 'number', e); en.shut = false; }
-                if (!en.valveOurs) return;
-            }
-            var open = !!get('GENERAL ENG FUEL VALVE:' + e, 'bool');
-            if (open !== on) {      // already where we want it
-                if (!on) en.valveOurs = false;
-                return;
-            }
-            if (now - en.valveSent < 0.5) return;
-            en.valveSent = now;
-            if (!on || en.tries < 2) {
-                SimVar.SetSimVarValue('K:TOGGLE_FUEL_VALVE_ENG' + e, 'number', 0);
-                if (on) { en.valveOurs = true; en.tries++; en.how = 'toggle'; }
-            } else {
-                SimVar.SetSimVarValue('K:SHUTOFF_VALVE_OFF', 'number', e);
-                en.shut = true; en.how = 'shutoff';
+            if (!on) { en.cap = null; return; }
+            if (get('GENERAL ENG STARTER ACTIVE:' + e, 'bool')) en.cap = s.crankRpm;
+            else en.cap = (en.cap === null ? Math.min(rpm, s.crankRpm) : en.cap) * Math.exp(-dt / s.coastSeconds);
+            if (rpm > en.cap + 5) {
+                SimVar.SetSimVarValue('GENERAL ENG PCT MAX RPM:' + e, 'percent', en.cap / aircraft.maxRpm * 100);
             }
         }
 
@@ -520,9 +509,9 @@
             if (cranking && en.fuel > floor) en.fuel = Math.max(floor, en.fuel - s.clearRate * open * (1 - mix) * dt);
             en.fuel = Math.max(en.fuel, 0);
 
-            var blocked = verdict(en, chtC) !== 'ready' && s.method === 'valve';
-            // Only while it turns, so the fuel flow and pressure gauges still work while priming.
-            hold(e, blocked && (cranking || !!get('GENERAL ENG STARTER ACTIVE:' + e, 'bool')));
+            var starter = !!get('GENERAL ENG STARTER ACTIVE:' + e, 'bool');
+            var blocked = s.method === 'rpm' && (verdict(en, chtC) !== 'ready' || (en.held && burning && !starter));
+            hold(e, blocked && (rpm > 5 || starter), rpm, dt);
             if (!blocked && burning && rpm > 400) en.running = true;
         }
 
@@ -544,14 +533,13 @@
             if (!on) return;
             var lines = engines.map(function (en, i) {
                 var e = i + 1, chtC = thermal.average(e), r = primeRange(chtC), pump = pumpFlow(e);
-                return 'ENG ' + e + '  ' + (en.running ? 'running' : verdict(en, chtC)) + (en.held ? '  HOLDING (' + en.how + ')' : '')
+                return 'ENG ' + e + '  ' + (en.running ? 'running' : verdict(en, chtC)) + (en.held ? '  HOLDING' : '')
                     + '  fuel ' + en.fuel.toFixed(1) + ' (' + r.need.toFixed(1) + ' to ' + r.flood.toFixed(1) + ')  CHT ' + Math.round(chtC)
                     + ' C  pump ' + (pump === 0 ? 'off' : pump === 1 ? 'HI' : 'LO') + '  psi ' + Math.round(get('GENERAL ENG FUEL PRESSURE:' + e, 'psi'))
-                    + '  valve ' + get('GENERAL ENG FUEL VALVE:' + e, 'bool');
+                    + '  RPM ' + Math.round(get('GENERAL ENG RPM:' + e, 'rpm')) + '  burning ' + get('GENERAL ENG COMBUSTION:' + e, 'bool')
+                    + '  starter ' + get('GENERAL ENG STARTER ACTIVE:' + e, 'bool');
             });
-            var valves = [];
-            for (var n = 1; n <= 10; n++) valves.push(get('FUELSYSTEM VALVE OPEN:' + n, 'percent over 100').toFixed(0));
-            box.textContent = lines.join('\n') + '\nfuel system valves 1-10: ' + valves.join(' ') + '   (build ' + BUILD + ')';
+            box.textContent = lines.join('\n') + '\n(build ' + BUILD + ')';
         }
 
         var lastLog = 0;

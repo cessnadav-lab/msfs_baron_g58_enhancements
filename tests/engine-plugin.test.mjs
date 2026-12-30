@@ -92,16 +92,14 @@ function rig(o, warm = true) {
   return h;
 }
 /** A stopped G36 and a crude engine: it catches after 1 s of cranking with mixture, spark and an open fuel valve. */
-function starter({ method = 'valve', cht: c, oat = 20, running = 0, toggles = true } = {}) {
+function starter({ method = 'rpm', cht: c, oat = 20, running = 0 } = {}) {
   const v = { TITLE: 'Beechcraft Baron G58 Enhanced', 'AMBIENT TEMPERATURE': oat, 'SIM ON GROUND': 1, 'GENERAL ENG FUEL VALVE:1': 1,
     'GENERAL ENG COMBUSTION:1': running, 'GENERAL ENG RPM:1': running ? 900 : 0, 'RECIP ENG LEFT MAGNETO:1': 1, 'RECIP ENG RIGHT MAGNETO:1': 1 };
   const clock = { ms: 1e12 }, d = display('mfd', v, clock, {});
   const set = d.w.SimVar.SetSimVarValue;
   d.w.SimVar.SetSimVarValue = (n, u, x) => {
     if (n === 'GENERAL ENG COMBUSTION EX1:1') v['GENERAL ENG COMBUSTION:1'] = x;
-    else if (n === 'K:TOGGLE_FUEL_VALVE_ENG1') { if (toggles) v['GENERAL ENG FUEL VALVE:1'] ^= 1; }
-    else if (n === 'K:SHUTOFF_VALVE_OFF' && x === 1) v.shut = 1;
-    else if (n === 'K:SHUTOFF_VALVE_ON' && x === 1) v.shut = 0;
+    else if (/^K:/.test(n)) throw new Error('no key events expected: ' + n);
     else if (n === 'GENERAL ENG PCT MAX RPM:1') v['GENERAL ENG RPM:1'] = x * 27;
     else set(n, u, x);
   };
@@ -111,7 +109,7 @@ function starter({ method = 'valve', cht: c, oat = 20, running = 0, toggles = tr
   run(d);
   const start = d.w.CNAV.starting; d.w.CNAV.start.method = method;
   const s = {
-    vars: v, en: () => start.engines[0], cht: c, sw: 0, power: true, box: () => made, setWarm: c => { d.w.CNAV.start.warmC = c; },
+    vars: v, en: () => start.engines[0], cht: c, sw: 0, power: true, dies: true, box: () => made, setWarm: c => { d.w.CNAV.start.warmC = c; },
     go(sec, { pump = 0, mix = 0, thr = 0, crank = 0 }, dt = 0.05) {
       Object.assign(v, { 'B:FUEL_Pump_1': pump ? s.sw : 2, 'GENERAL ENG FUEL PRESSURE:1': pump && s.power ? 25 : 0, 'GENERAL ENG MIXTURE LEVER POSITION:1': mix, 'GENERAL ENG THROTTLE LEVER POSITION:1': thr, 'GENERAL ENG STARTER ACTIVE:1': crank });
       dt = Math.min(dt, 0.5); let cranked = 0;
@@ -120,8 +118,8 @@ function starter({ method = 'valve', cht: c, oat = 20, running = 0, toggles = tr
         const f = s.cht === undefined ? oat : s.cht;
         d.w.CNAV.thermalModel.engines()[0].cht.fill(F(f));
         if (crank) cranked += dt;
-        if (crank && cranked > 1 && mix > 10 && v['GENERAL ENG FUEL VALVE:1']) v['GENERAL ENG COMBUSTION:1'] = 1;
-        if (!v['GENERAL ENG FUEL VALVE:1'] || v.shut || mix === 0) v['GENERAL ENG COMBUSTION:1'] = 0;
+        if (crank && cranked > 1 && mix > 10) v['GENERAL ENG COMBUSTION:1'] = 1;
+        if (mix === 0 || (s.dies && !crank && v['GENERAL ENG RPM:1'] < 100)) v['GENERAL ENG COMBUSTION:1'] = 0;
         const to = v['GENERAL ENG COMBUSTION:1'] ? 900 : crank ? 180 : 0;
         v['GENERAL ENG RPM:1'] += (to - v['GENERAL ENG RPM:1']) * Math.min(dt / 0.3, 1);
         start.tick();
@@ -181,16 +179,20 @@ const tests = {
   },
   'start card: cold needs a prime; 3 s on HI starts it; 3 s on LO is not enough; 10 s on HI floods'() {
     assert.equal(starter().tryStart(), false);
-    const go = (sec, sw = 0) => { const s = starter(); s.sw = sw; s.go(sec, { pump: 1, mix: 100, thr: 100 }); const ok = s.tryStart(); assert.equal(s.vars['GENERAL ENG FUEL VALVE:1'], 1); return ok; };
+    const go = (sec, sw = 0) => { const s = starter(); s.sw = sw; s.go(sec, { pump: 1, mix: 100, thr: 100 }); const ok = s.tryStart(); return ok; };
     assert.equal(go(3), true); assert.equal(go(3, 1), false); assert.equal(go(10), false);
     const again = starter(); again.tryStart(); again.go(3, { pump: 1, mix: 100, thr: 100 }); assert.equal(again.tryStart(), true);
     const d = display('mfd', { TITLE: 'Beechcraft Baron G58 Enhanced' }, { ms: 1e12 }, {});
-    run(d); assert.equal(d.w.CNAV.start.method, 'valve');
+    run(d); assert.equal(d.w.CNAV.start.method, 'rpm');
   },
-  'fuel valve toggle ignored by the sim: the shutoff command holds the start, and the fuel comes back'() {
-    const s = starter({ toggles: false });
-    assert.equal(s.tryStart(), false); assert.equal(s.en().how, 'shutoff'); s.go(5, {}); assert.equal(s.vars.shut, 0);
-    s.go(3, { pump: 1, mix: 100, thr: 100 }); assert.equal(s.tryStart(), true); assert.equal(s.vars.shut, 0);
+  'held start: cranking speed while the key is held, then a coast-down, and no start by itself when primed'() {
+    const s = starter(); const rpm = () => s.vars['GENERAL ENG RPM:1'];
+    s.dies = false;     // worst case: the sim's engine keeps burning at any RPM
+    s.go(4, { mix: 100, thr: 10, crank: 1 }); assert.ok(rpm() > 120 && rpm() < 330, `cranking ${rpm()}`);
+    const seen = []; for (let i = 0; i < 4; i++) { s.go(0.5, { mix: 100, thr: 10 }); seen.push(rpm()); }
+    assert.ok(seen[0] > 60 && seen[0] < 250 && seen[1] < seen[0] && seen[3] < 80, `coast ${seen.map(Math.round)}`);
+    s.go(3, { pump: 1, mix: 100, thr: 100 }); s.go(5, { mix: 100, thr: 10 }); assert.ok(rpm() < 100, `by itself ${rpm()}`);
+    assert.equal(s.tryStart(), true);
   },
   'fuel flow gauge: shows the pump filling a stopped engine, otherwise the sim value'() {
     const s = starter(); const P = 'L:CNAV_ENG_PRIME_GPH_1';
@@ -209,7 +211,7 @@ const tests = {
     const s = starter({ html: true }); const el = s.box();
     s.go(1, {}); assert.equal(el.n, 0);
     s.go(1, { pump: 1, mix: 100, thr: 100 }); assert.match(el.last.textContent, /ENG 1  needs prime  fuel 0\.\d \(2\.0 to 6\.0\).*pump HI/);
-    s.go(3, { mix: 100, thr: 10, crank: 1 }); assert.match(el.last.textContent, /HOLDING \(toggle\)/);
+    s.go(3, { mix: 100, thr: 10, crank: 1 }); assert.match(el.last.textContent, /HOLDING/);
     s.go(40, {}); assert.equal(el.last.style.display, 'none');
   },
   'both packages installed: only the copy for this airplane touches anything'() {
@@ -415,7 +417,6 @@ const tests = {
     assert.ok(starter({ cht: 90 }).tryStart());
     const s = starter({ cht: 90 }); s.setWarm(300);
     assert.ok(!s.tryStart());
-    assert.equal(s.vars['GENERAL ENG FUEL VALVE:1'], 1);
   },
   'flooded: cranking with the throttle open and mixture at cutoff clears it; closed throttle barely does'() {
     const s = starter(); s.go(9, { pump: 1, mix: 100, thr: 100 });
@@ -438,18 +439,16 @@ const tests = {
     t.go(35, { pump: 1, mix: 0, thr: 100 });
     assert.ok(t.en().fuel < 0.01); assert.equal(t.tryStart(), true);
   },
-  'starting: the valve holds off a start and is always given back; watch-only and in-flight never interfere'() {
-    const s = starter(), open = () => s.vars['GENERAL ENG FUEL VALVE:1'];
+  'starting: a held start stops, and starts once primed; watch-only and in-flight never interfere'() {
+    const s = starter();
     s.go(1, { pump: 1, mix: 100, thr: 100 });
-    assert.equal(open(), 1, 'open while priming');
     assert.equal(s.tryStart(), false); assert.ok(s.vars['GENERAL ENG RPM:1'] < 60, 'stops when the key is released');
-    s.go(1, {}); assert.equal(open(), 1, 'open again once it stops');
+    s.go(1, {});
     s.go(3, { pump: 1, mix: 100, thr: 100 });
-    assert.equal(s.tryStart(), true); assert.equal(open(), 1);
+    assert.equal(s.tryStart(), true);
     s.go(10, { mix: 100, thr: 10 }); assert.equal(s.vars['GENERAL ENG COMBUSTION:1'], 1, 'keeps running');
     assert.equal(starter({ method: 'watch' }).tryStart(), true);
     const f = starter(); f.vars['SIM ON GROUND'] = 0; assert.equal(f.tryStart(), true);
-    const shut = starter(); shut.vars['GENERAL ENG FUEL VALVE:1'] = 0; shut.go(5, {}); assert.equal(shut.vars['GENERAL ENG FUEL VALVE:1'], 0, "someone else's shut valve is left alone");
     const r = starter({ running: 1 }); r.go(5, { mix: 100, thr: 50 }); assert.equal(r.vars['GENERAL ENG COMBUSTION:1'], 1);
   },
   'stock variants and other aircraft: nothing written, nothing changed'() {
