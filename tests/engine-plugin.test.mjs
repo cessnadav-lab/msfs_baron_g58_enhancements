@@ -224,6 +224,26 @@ const tests = {
     s.go(3, { mix: 100, thr: 10, crank: 1 }); assert.match(el.last.textContent, /HOLDING/);
     s.go(80, {}); assert.equal(el.last.style.display, 'none');
   },
+  'circuit probe: finds number, name and amps of a light, and is not fooled by unknown names'() {
+    // Names an unknown component falls back to circuit 1, which always draws current.
+    const cs = { 1: ['GeneralPanel', 0.7, 1], 17: ['LandingLight_L', 0.7, 0], 18: ['LandingLight_R', 0.7, 0], 22: ['Oddly_Named', 1.4, 0] };
+    const byName = n => Object.keys(cs).find(i => cs[i][0].toLowerCase() === n.toLowerCase()) || 1;
+    const regs = [], timers = []; let text = '';
+    const w = { console, setInterval: f => timers.push(f), document: { body: { appendChild() {} }, createElement: () => ({ style: {}, set textContent(t) { text = t; } }) },
+      SimVar: { GetSimVarValue: n => { if (n === 'TITLE') return 'Beechcraft Baron G58 Enhanced';
+        const m = /^ELECTRICAL CIRCUIT (EXISTS|AMPS):(?:'(.*)'_n|(\d+))$/.exec(n); if (!m) return 0;
+        const i = m[2] ? byName(m[2]) : m[3]; if (m[1] === 'EXISTS') return cs[i] ? 1 : 0; return cs[i] && cs[i][2] ? cs[i][1] : 0; },
+        SetSimVarValue() { throw new Error('the probe must not write'); } },
+      msfssdk: { AvionicsPlugin: class {}, registerPlugin: c => regs.push(c) }, g1000nximfd: {} };
+    w.window = w; vm.createContext(w);
+    vm.runInContext(fs.readFileSync(new URL('../PackageSources/html_ui/CessnadavBaronEnginePlugin/circuit-probe.js', import.meta.url), 'utf8'), w);
+    new regs[0]().onInstalled(); const tick = () => timers[0]();
+    tick(); assert.equal(text, '');
+    for (const i of [17, 18, 22]) { cs[i][2] = 1; tick(); assert.match(text, /switch it off to confirm/); tick(); cs[i][2] = 0; tick(); }
+    assert.match(text, /circuit 17  0.70 A .*name: LandingLight_L\b/); assert.match(text, /circuit 18  0.70 A .*name: LandingLight_R\b/);
+    assert.match(text, /circuit 22  1.40 A .*name: not found/);
+    const before = text; for (const i in cs) cs[i][2] ^= 1; cs[30] = ['x', 1, 1]; tick(); assert.ok(text.length >= before.length);
+  },
   'both packages installed: only the copy for this airplane touches anything'() {
     const store = {}, vars = { TITLE: 'Beechcraft Baron G58 Enhanced', 'ENG CYLINDER HEAD TEMPERATURE:1': 90 }, clock = { ms: 1e12 };
     const other = code.replace(/title: \/BARON.*?\/i/, "title: /BONANZA/i").replace(/__CNAV_\w+PLUGIN__/g, '__CNAV_OTHER_PLUGIN__');

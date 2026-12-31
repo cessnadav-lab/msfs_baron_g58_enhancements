@@ -3,4 +3,7 @@
   <Plugin target="AS1000_PFD">coui://html_ui/CessnadavBaronEnginePlugin/engine-plugin.js</Plugin>
   <Plugin target="AS1000v2_MFD">coui://html_ui/CessnadavBaronEnginePlugin/engine-plugin.js</Plugin>
   <Plugin target="AS1000v2_PFD">coui://html_ui/CessnadavBaronEnginePlugin/engine-plugin.js</Plugin>
+  <!-- TEMPORARY, with circuit-probe.js: finds the hidden light circuits -->
+  <Plugin target="AS1000_MFD">coui://html_ui/CessnadavBaronEnginePlugin/circuit-probe.js</Plugin>
+  <Plugin target="AS1000v2_MFD">coui://html_ui/CessnadavBaronEnginePlugin/circuit-probe.js</Plugin>
 </Plugins>
